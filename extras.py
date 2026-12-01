@@ -159,16 +159,24 @@ def smogon_sets(species_ids):
 def game_names(sets, lang):
     """Traduções de golpes, itens e habilidades usados nos sets."""
     moves, items, abil = {}, {}, {}
+    md, idesc, ad = {}, {}, {}
     for lst in sets.values():
         for s in lst:
             for m in s["moves"]:
                 for part in m.split(" / "):
                     k = "cobblemon.move." + norm(part)
-                    if k in lang: moves[part] = lang[k]
+                    if k in lang:
+                        moves[part] = lang[k]
+                        if k + ".desc" in lang: md[part] = lang[k + ".desc"]
             for part in s["item"].split(" / "):
                 k = "item.cobblemon." + re.sub(r"[^a-z0-9]+", "_", part.lower()).strip("_")
-                if k in lang: items[part] = lang[k]
+                if k in lang:
+                    items[part] = lang[k]
+                    if k + ".tooltip" in lang: idesc[part] = lang[k + ".tooltip"]
             for part in s["ability"].split(" / "):
                 k = "cobblemon.ability." + norm(part)
-                if k in lang: abil[part] = lang[k]
-    return {"moves": moves, "items": items, "abilities": abil}
+                if k in lang:
+                    abil[part] = lang[k]
+                    if k + ".desc" in lang: ad[part] = lang[k + ".desc"]
+    return {"moves": moves, "items": items, "abilities": abil,
+            "movesDesc": md, "itemsDesc": idesc, "abilitiesDesc": ad}

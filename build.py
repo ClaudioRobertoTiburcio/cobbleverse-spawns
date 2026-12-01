@@ -153,6 +153,9 @@ names["game"]["types"] = {k.split(".")[-1]: v for k, v in lang.items() if k.star
 names["game"]["abilityIds"] = {a.replace("h:", ""): lang["cobblemon.ability." + a.replace("h:", "")]
                                 for s in sp_out.values() for a in s["abilities"]
                                 if "cobblemon.ability." + a.replace("h:", "") in lang}
+names["game"]["abilityDescIds"] = {a.replace("h:", ""): lang["cobblemon.ability." + a.replace("h:", "") + ".desc"]
+                                    for s in sp_out.values() for a in s["abilities"]
+                                    if "cobblemon.ability." + a.replace("h:", "") + ".desc" in lang}
 print("pt_br Minecraft:", len(mc), "| Cobblemon:", len(lang), "| Smogon:", len(sets), "espécies")
 payload = json.dumps({"meta": meta, "species": sp_out, "spawns": sw_out, "tags": tag_out,
                       "names": names, "sets": sets},

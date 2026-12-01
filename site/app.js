@@ -62,13 +62,81 @@ function condChips(c, no) {
   return out.join('');
 }
 function spawnCard(s) {
-  return `<div class="sp"><span class="b ${esc(s.bucket)}" title="${esc(BDESC[s.bucket]||'')}">${esc(BN[s.bucket] || s.bucket)}</span>
-    <b>nível ${esc(s.level)}</b> <span class="mut">· ${esc(POSN[s.pos] || s.pos || '')} · peso ${esc(s.weight)}</span>
+  return `<div class="sp"><span class="b ${esc(s.bucket)} tipw" tabindex="0" data-tip="Raridade: ${esc(BDESC[s.bucket] || '')}.">${esc(BN[s.bucket] || s.bucket)}</span>
+    <b>${T('nível ' + esc(s.level), 'Faixa de nível com que ele aparece. O nível de cada um é sorteado dentro dela.')}</b> <span class="mut">· ${esc(POSN[s.pos] || s.pos || '')} · ${T('peso ' + esc(s.weight), 'Chance relativa dentro da mesma raridade. Quanto maior o número, mais frequente.')}</span>
     <div>${(s.cond.biomes||[]).map(b => bioLabel(b)).join('')}${(s.anti.biomes||[]).map(b => bioLabel(b, true)).join('')}${condChips(s.cond, false)}${condChips(s.anti, true)}</div></div>`;
 }
 
 // ---------- traduções do jogo ----------
-const gm = (kind, name) => { const pt = (N.game[kind] || {})[name]; return pt ? both(pt, name) : esc(name); };
+const T = (label, tip) => tip ? `<span class="tipw" tabindex="0" data-tip="${esc(tip)}">${label}</span>` : label;
+const DESCK = {moves: 'movesDesc', items: 'itemsDesc', abilities: 'abilitiesDesc'};
+const gm = (kind, name) => {
+  const pt = (N.game[kind] || {})[name], d = (N.game[DESCK[kind]] || {})[name];
+  return T(pt ? both(pt, name) : esc(name), d);
+};
+// explicações rápidas (aparecem ao passar o mouse ou tocar)
+const FMT = {
+  ou: ['OU', 'muito usado', 'OverUsed = "muito usado". É o grupo de Pokémon mais usados nas batalhas competitivas do Smogon. Se a montagem é de OU, é o que a maioria dos jogadores usa.'],
+  ubers: ['Ubers', 'os mais fortes', 'Pokémon tão fortes que ganham um grupo só para eles, fora do OU.'],
+  uu: ['UU', 'pouco usado', 'UnderUsed = "pouco usado". Um degrau abaixo do OU: Pokémon bons, mas menos populares.'],
+  ru: ['RU', 'bem pouco usado', 'RarelyUsed = "raramente usado". Fica abaixo do UU.'],
+  nu: ['NU', 'raramente usado', 'NeverUsed = "nunca usado". Fica abaixo do RU.'],
+  pu: ['PU', 'quase nunca usado', 'Fica abaixo do NU. Pokémon que quase nunca aparecem nas batalhas.'],
+  zu: ['ZU', 'os menos usados', 'O grupo mais baixo, com os Pokémon menos usados.'],
+  lc: ['LC', 'Little Cup', 'Little Cup: só vale Pokémon no nível 5 que ainda podem evoluir.'],
+  nationaldex: ['National Dex', 'todos os Pokémon', 'Batalhas em que todos os Pokémon de todas as gerações são permitidos.'],
+  monotype: ['Monotype', 'um tipo só', 'Batalhas em que o time inteiro é de um único tipo.'],
+  doubles: ['Doubles', 'batalha 2 contra 2', 'Batalhas com dois Pokémon de cada lado ao mesmo tempo.'],
+  uubl: ['UUBL', 'quase OU', 'Pokémon fortes demais para o UU, mas que ainda não estão no OU.'],
+  ubersuu: ['Ubers UU', 'Ubers menos usados', 'Os Pokémon menos usados do grupo Ubers.'],
+};
+const fmtLabel = f => { const x = FMT[f]; return x ? T(`<b>${x[0]}</b> · ${x[1]}`, x[2]) : esc(f.toUpperCase()); };
+const TIPS = {
+  moves: 'Os 4 golpes que o Pokémon vai usar na luta. Passe o mouse em cada um para ver o que faz.',
+  item: 'Objeto que o Pokémon segura e que ajuda na luta. Cada Pokémon segura um só.',
+  ability: 'Efeito passivo do Pokémon, que age sozinho durante a luta.',
+  nature: 'Aumenta 10% um atributo e diminui 10% outro. Escolha uma que combine com a função do Pokémon.',
+  evs: 'Pontos de treino. Quanto mais EVs em um atributo, mais forte ele fica. O máximo é 252 por atributo e 510 no total.',
+  tera: 'Tera: no meio da luta o Pokémon pode mudar para este tipo, ficando mais forte nele. Só funciona se o seu servidor tiver Tera.',
+  total: 'Soma dos 6 atributos. Quanto maior, mais forte o Pokémon pode ser.',
+};
+const STIP = {hp: 'PV: a vida do Pokémon. Chegando a zero, ele desmaia.', atk: 'Ataque: força dos golpes físicos (soco, mordida, investida).', def: 'Defesa: resistência a golpes físicos.', spa: 'Ataque Especial: força dos golpes especiais (fogo, raio, água, psíquicos).', spd: 'Defesa Especial: resistência a golpes especiais.', spe: 'Velocidade: quem tem mais velocidade ataca primeiro.'};
+
+// ---------- plano de batalha (gerado a partir dos golpes) ----------
+const HAZ = {'Stealth Rock': 'espalha pedras no campo do adversário: todo Pokémon que entrar leva dano', 'Spikes': 'espalha espinhos no chão: quem entra leva dano (voadores escapam)', 'Toxic Spikes': 'espalha espinhos venenosos: quem entra fica envenenado', 'Sticky Web': 'cria uma teia que deixa mais lento quem entra'};
+const SETUP = {'Swords Dance': 'sobe muito o Ataque', 'Dragon Dance': 'sobe o Ataque e a Velocidade', 'Nasty Plot': 'sobe muito o Ataque Especial', 'Calm Mind': 'sobe o Ataque Especial e a Defesa Especial', 'Quiver Dance': 'sobe Ataque Especial, Defesa Especial e Velocidade', 'Bulk Up': 'sobe Ataque e Defesa', 'Shell Smash': 'sobe muito Ataque, Ataque Especial e Velocidade, mas baixa as defesas', 'Belly Drum': 'deixa o Ataque no máximo, gastando metade da vida', 'Agility': 'sobe muito a Velocidade', 'Rock Polish': 'sobe muito a Velocidade', 'Curse': 'sobe Ataque e Defesa, mas fica mais lento', 'Clangorous Soul': 'sobe todos os atributos, gastando um pouco de vida', 'Growth': 'sobe Ataque e Ataque Especial', 'Coil': 'sobe Ataque, Defesa e Precisão', 'Iron Defense': 'sobe muito a Defesa', 'Acid Armor': 'sobe muito a Defesa', 'Cosmic Power': 'sobe Defesa e Defesa Especial', 'Hone Claws': 'sobe Ataque e Precisão', 'Tail Glow': 'sobe muito o Ataque Especial', 'Work Up': 'sobe Ataque e Ataque Especial', 'Victory Dance': 'sobe Ataque, Defesa e Velocidade', 'Shift Gear': 'sobe Ataque e Velocidade', 'No Retreat': 'sobe todos os atributos, mas prende o Pokémon na luta', 'Geomancy': 'sobe muito vários atributos'};
+const RECOV = ['Recover', 'Roost', 'Soft-Boiled', 'Synthesis', 'Morning Sun', 'Moonlight', 'Slack Off', 'Rest', 'Wish', 'Milk Drink', 'Shore Up', 'Strength Sap', 'Life Dew', 'Heal Order', 'Healing Wish', 'Pain Split'];
+const PIVOT = ['U-turn', 'Volt Switch', 'Flip Turn', 'Parting Shot', 'Teleport', 'Baton Pass'];
+const STATUSM = {'Toxic': 'envenena o adversário, e o veneno piora a cada turno', 'Will-O-Wisp': 'queima o adversário, o que corta o ataque físico dele', 'Thunder Wave': 'paralisa o adversário, deixando-o lento', 'Glare': 'paralisa o adversário', 'Sleep Powder': 'faz o adversário dormir', 'Spore': 'faz o adversário dormir', 'Hypnosis': 'faz o adversário dormir', 'Stun Spore': 'paralisa o adversário', 'Yawn': 'deixa o adversário com sono', 'Leech Seed': 'rouba um pouco de vida do adversário a cada turno', 'Taunt': 'impede o adversário de usar golpes de status', 'Encore': 'prende o adversário repetindo o mesmo golpe', 'Haze': 'zera todos os aumentos de atributos', 'Trick': 'troca o seu item com o do adversário'};
+const PHAZE = ['Dragon Tail', 'Roar', 'Whirlwind', 'Circle Throw'];
+const SCREEN = ['Reflect', 'Light Screen', 'Aurora Veil'];
+const PRIO = ['Extreme Speed', 'Sucker Punch', 'Bullet Punch', 'Aqua Jet', 'Ice Shard', 'Shadow Sneak', 'Mach Punch', 'Quick Attack', 'Fake Out', 'Accelerock', 'Vacuum Wave', 'Water Shuriken', 'Thunderclap', 'Grassy Glide', 'First Impression', 'Jet Punch'];
+const UTIL = {'Knock Off': 'tira o item do adversário', 'Protect': 'bloqueia qualquer golpe por um turno', 'Substitute': 'cria um boneco que absorve dano no lugar dele', 'Defog': 'remove pedras e espinhos do seu lado', 'Rapid Spin': 'remove pedras e espinhos do seu lado', 'Trick Room': 'inverte a ordem: os mais lentos atacam primeiro', 'Court Change': 'troca as armadilhas de lado'};
+function plan(s, x) {
+  const mv = x.moves.map(m => m.split(' / ')[0]);
+  const has = list => mv.filter(m => (Array.isArray(list) ? list.includes(m) : m in list));
+  const g = m => gm('moves', m);
+  const haz = has(HAZ), setup = has(SETUP), rec = has(RECOV), piv = has(PIVOT), st = has(STATUSM), ph = has(PHAZE), scr = has(SCREEN), pr = has(PRIO), ut = has(UTIL);
+  const used = new Set([...haz, ...setup, ...rec, ...piv, ...st, ...ph, ...scr, ...pr, ...ut]);
+  const atk = mv.filter(m => !used.has(m));
+  const atkAll = [...atk, ...pr.filter(m => !(m in UTIL))];
+  const out = [];
+  if (haz.length) out.push(`<b>Posição no time:</b> ótimo para ser o <b>primeiro</b> do time. Ele entra logo e prepara o campo antes da luta esquentar.`);
+  else if (setup.length) out.push(`<b>Posição no time:</b> guarde para o <b>meio ou o fim</b> da luta. Entre quando um aliado cair e o adversário não tiver como te parar.`);
+  else if (rec.length) out.push(`<b>Posição no time:</b> use como <b>segurança</b>. Entre quando o adversário atacar com um tipo que ele resiste e recupere a vida depois.`);
+  else out.push(`<b>Posição no time:</b> bom <b>atacante principal</b>. Entre quando o tipo do adversário for fraco contra os seus golpes.`);
+  let n = 1;
+  if (haz.length) out.push(`<b>${n++}. Abertura:</b> use ${haz.map(m => `${g(m)}, que ${HAZ[m]}`).join('; e ')}. Os adversários vão sofrer dano toda vez que trocarem de Pokémon.`);
+  if (setup.length) out.push(`<b>${n++}. Preparação:</b> use ${setup.map(m => `${g(m)}, que ${SETUP[m]}`).join('; e ')}, quando for seguro, de preferência quando o adversário não tiver como te machucar muito.`);
+  if (atkAll.length) out.push(`<b>${n++}. Atacar:</b> bata com ${atkAll.map(g).join(', ')}. Escolha o golpe que for forte contra o tipo do adversário${pr.length ? ` e use ${pr.map(g).join(', ')} para acabar com quem estiver quase caindo, pois ele ataca antes` : ''}.`);
+  if (ph.length) out.push(`<b>${n++}. Forçar a troca:</b> ${ph.map(g).join(', ')} ${ph.length > 1 ? 'fazem' : 'faz'} o adversário trocar de Pokémon${haz.length ? ', e cada troca custa dano por causa das suas armadilhas' : ''}.`);
+  if (piv.length) out.push(`<b>${n++}. Trocar com dano:</b> ${piv.map(g).join(', ')} causa dano e já te leva para outro Pokémon, ótimo para escapar de um mau confronto.`);
+  if (st.length) out.push(`<b>${n++}. Atrapalhar:</b> ${st.map(m => `${g(m)} ${STATUSM[m]}`).join('; ')}.`);
+  if (scr.length) out.push(`<b>${n++}. Proteger o time:</b> ${scr.map(g).join(', ')} reduz o dano que o seu time leva por alguns turnos.`);
+  if (ut.length) out.push(`<b>${n++}. Extras:</b> ${ut.map(m => `${g(m)} ${UTIL[m]}`).join('; ')}.`);
+  if (rec.length) out.push(`<b>${n++}. Se a vida cair:</b> use ${rec.map(g).join(' ou ')} para recuperar.`);
+  return out;
+}
 const gms = (kind, str) => String(str).split(' / ').map(p => gm(kind, p)).join(' <span class="mut">ou</span> ');
 const natPt = n => (N.game.natures || {})[String(n).toLowerCase()] || n;
 const natTxt = n => { const k = String(n).toLowerCase(), e = NAT[k]; return `${esc(natPt(n))} <small>(${esc(n)})</small> — ${e ? `sobe <b>${STN[e[0]]}</b>, desce <b>${STN[e[1]]}</b>` : 'neutra (não muda nada)'}`; };
@@ -96,14 +164,15 @@ function autoSummary(s) {
   return `<p>${esc(role(s, x))}</p><p>Golpes mais comuns: ${x.moves.map(m => gms('moves', m)).join(', ')}.</p>`;
 }
 function setCard(s, x) {
-  return `<div class="sp"><b>${esc(x.name)}</b> <span class="mut">· formato ${esc(x.fmt.toUpperCase())}${x.form ? ' · ' + esc(x.form) : ''}</span>
+  return `<div class="sp"><b>${esc(x.name)}</b> <span class="mut">· formato ${fmtLabel(x.fmt)}${x.form ? ' · ' + esc(x.form) : ''}</span>
     <p style="margin:6px 0">${esc(role(s, x))}</p>
-    <div class="kv"><b>Golpes</b><span>${x.moves.map(m => gms('moves', m)).join('<br>')}</span>
-    <b>Item</b><span>${x.item ? gms('items', x.item) : '—'}</span>
-    <b>Habilidade</b><span>${x.ability ? gms('abilities', x.ability) : '—'}</span>
-    <b>Natureza</b><span>${x.nature ? natTxt(x.nature) : '—'}</span>
-    <b>EVs</b><span>${esc(evTxt(x.evs))}</span>
-    ${x.tera ? `<b>Tera</b><span>${x.tera.split(' / ').map(t => esc(tPt(t.toLowerCase()))).join(' ou ')}</span>` : ''}</div></div>`;
+    <div class="kv"><b>${T('Golpes', TIPS.moves)}</b><span>${x.moves.map(m => gms('moves', m)).join('<br>')}</span>
+    <b>${T('Item', TIPS.item)}</b><span>${x.item ? gms('items', x.item) : '—'}</span>
+    <b>${T('Habilidade', TIPS.ability)}</b><span>${x.ability ? gms('abilities', x.ability) : '—'}</span>
+    <b>${T('Natureza', TIPS.nature)}</b><span>${x.nature ? natTxt(x.nature) : '—'}</span>
+    <b>${T('EVs', TIPS.evs)}</b><span>${esc(evTxt(x.evs))}</span>
+    ${x.tera ? `<b>${T('Tera', TIPS.tera)}</b><span>${x.tera.split(' / ').map(t => esc(tPt(t.toLowerCase()))).join(' ou ')}</span>` : ''}</div>
+    <div class="plan"><h4>🗺️ Como seria a luta</h4><ol>${plan(s, x).map(l => `<li>${l}</li>`).join('')}</ol></div></div>`;
 }
 
 // ---------- estado ----------
@@ -131,9 +200,9 @@ function vDetail(id) {
   app.innerHTML = `<span class="back" data-go="${state.from || 'poke'}">← voltar</span>
   <div class="panel detail" style="border-top:3px solid ${COL[s.types[0]]||'#555'}"><div class="pic">${img(s)}</div><div>
     <h2>#${s.dex} ${esc(s.name)}</h2>${s.types.map(tchip).join('')}
-    <p class="mut" style="margin:8px 0">Habilidades: ${s.abilities.map(a => { const k = a.replace('h:', ''); return esc((N.game.abilityIds || {})[k] || k) + (a.startsWith('h:') ? ' (oculta)' : ''); }).join(', ') || '—'}</p>
-    ${Object.entries(s.stats).map(([k, v]) => `<div class="stat"><span>${STN[k]}</span><b>${v}</b><span class="tr"><i style="width:${Math.min(100, v / mx * 100)}%"></i></span></div>`).join('')}
-    <div class="mut" style="margin-top:6px">Total: <b style="color:var(--tx)">${s.bst}</b> · ${s.evolves ? 'ainda evolui' : 'forma final'}</div>
+    <p class="mut" style="margin:8px 0">Habilidades: ${s.abilities.map(a => { const k = a.replace('h:', ''); return T(esc((N.game.abilityIds || {})[k] || k), (N.game.abilityDescIds || {})[k]) + (a.startsWith('h:') ? T(' (oculta)', 'Habilidade oculta: mais rara de encontrar. Só alguns Pokémon nascem com ela.') : ''); }).join(', ') || '—'}</p>
+    ${Object.entries(s.stats).map(([k, v]) => `<div class="stat"><span>${T(STN[k], STIP[k])}</span><b>${v}</b><span class="tr"><i style="width:${Math.min(100, v / mx * 100)}%"></i></span></div>`).join('')}
+    <div class="mut" style="margin-top:6px">${T('Total', TIPS.total)}: <b style="color:var(--tx)">${s.bst}</b> · ${s.evolves ? 'ainda evolui' : 'forma final'}</div>
     ${Object.keys(s.ev || {}).length ? `<div class="mut">Ao derrotar na natureza dá EVs: <b style="color:var(--tx)">${esc(evTxt(s.ev))}</b> (<a href="#" data-go="guide">o que é isso?</a>)</div>` : ''}
     <div style="margin-top:8px">${pre && S[pre] ? `Evolui de <a href="#" data-go="poke" data-id="${esc(pre)}">${esc(S[pre].name)}</a>. ` : ''}${evoTo.length ? 'Evolui para ' + evoTo.map(x => `<a href="#" data-go="poke" data-id="${esc(x.id)}">${esc(x.name)}</a>`).join(', ') + '.' : ''}</div>
   </div></div>
@@ -314,6 +383,15 @@ function tour(i) {
   if (i) $('#tprev').onclick = () => tour(i - 1);
 }
 $('#tourBtn').onclick = () => tour(0);
+
+// mantém o tooltip dentro da tela (desloca para a esquerda se vazar pela direita)
+const fitTip = e => {
+  const el = e.target.closest && e.target.closest('.tipw'); if (!el) return;
+  const w = Math.min(300, innerWidth * 0.8), r = el.getBoundingClientRect();
+  el.style.setProperty('--sh', Math.max(0, r.left + w - innerWidth + 12) + 'px');
+};
+document.addEventListener('mouseover', fitTip);
+document.addEventListener('focusin', fitTip);
 
 render();
 if (!localStorage.getItem('tourDone')) setTimeout(() => tour(0), 400);

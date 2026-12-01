@@ -77,4 +77,12 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px 9px;border-bottom:1p
 .hl{position:relative;z-index:101;outline:3px solid var(--acc2);outline-offset:3px;border-radius:12px;animation:pulse 1.4s infinite;background-clip:padding-box}
 @keyframes pulse{50%{outline-color:#ffcb3d55}}
 body.touring nav{z-index:101}
+/* tooltips ("toastzinhos") */
+.tipw{border-bottom:1px dotted var(--acc2);cursor:help;position:relative;outline:none}
+.tipw:hover::after,.tipw:focus::after{content:attr(data-tip);position:absolute;z-index:60;left:calc(0px - var(--sh,0px));bottom:calc(100% + 8px);width:max-content;max-width:min(300px,80vw);background:#05070c;color:var(--tx);border:1px solid var(--acc2);border-radius:10px;padding:8px 11px;font-size:13px;font-weight:400;line-height:1.4;text-align:left;white-space:normal;box-shadow:0 8px 24px #000a;pointer-events:none}
+.tipw:hover::before,.tipw:focus::before{content:"";position:absolute;z-index:61;left:12px;bottom:calc(100% + 2px);border:6px solid transparent;border-top-color:var(--acc2)}
+.plan{margin-top:12px;background:#0e1424;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.plan h4{margin:0 0 6px;color:var(--acc2)}
+.plan ol{margin:0;padding-left:0;list-style:none}
+.plan li{margin:7px 0;font-size:13.5px}
 footer{max-width:1180px;margin:20px auto;padding:0 20px 40px;color:var(--mut);font-size:12.5px}
