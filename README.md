@@ -34,6 +34,21 @@ python -m http.server 8765 --directory site
 
 Abra http://localhost:8765. No GitHub, o workflow `.github/workflows/pages.yml` publica a pasta `site/` no GitHub Pages a cada push na `main`.
 
+## Planos de luta: automáticos e revisados à mão
+
+Cada montagem do Smogon tem uma seção **"Como seria a luta"**. Por padrão ela é **gerada por regras** a partir dos golpes (selo 🤖 *automático*): é genérica e pode ter erros. Aos poucos, os planos são **escritos e revisados à mão** em [`site/plans.js`](site/plans.js) (selo ✍️ *revisado à mão*), e esses têm prioridade sobre o automático.
+
+Para acompanhar e continuar:
+
+```
+python tools/plans_todo.py              # próximos 10 a escrever, por prioridade
+python tools/plans_todo.py --species garchomp   # montagens de um Pokémon e quais já foram revisadas
+python tools/plans_todo.py --stats      # cobertura por formato
+python tools/plans_todo.py --check      # confere o plans.js (montagem existe? [[termo]] tem tradução?)
+```
+
+O formato do `plans.js` está explicado no comentário no topo do arquivo. Para corrigir um plano, edite a entrada dele e rode o `--check`.
+
 ## Gerar dados para outra versão do modpack
 
 Instale o modpack pelo app do CurseForge e rode, apontando para a pasta da instância:

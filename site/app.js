@@ -110,13 +110,14 @@ const STIP = {hp: 'PV: a vida do Pokémon. Chegando a zero, ele desmaia.', atk: 
 // ---------- plano de batalha (gerado a partir dos golpes) ----------
 const HAZ = {'Stealth Rock': 'espalha pedras no campo do adversário: todo Pokémon que entrar leva dano', 'Spikes': 'espalha espinhos no chão: quem entra leva dano (voadores escapam)', 'Toxic Spikes': 'espalha espinhos venenosos: quem entra fica envenenado', 'Sticky Web': 'cria uma teia que deixa mais lento quem entra'};
 const SETUP = {'Swords Dance': 'sobe muito o Ataque', 'Dragon Dance': 'sobe o Ataque e a Velocidade', 'Nasty Plot': 'sobe muito o Ataque Especial', 'Calm Mind': 'sobe o Ataque Especial e a Defesa Especial', 'Quiver Dance': 'sobe Ataque Especial, Defesa Especial e Velocidade', 'Bulk Up': 'sobe Ataque e Defesa', 'Shell Smash': 'sobe muito Ataque, Ataque Especial e Velocidade, mas baixa as defesas', 'Belly Drum': 'deixa o Ataque no máximo, gastando metade da vida', 'Agility': 'sobe muito a Velocidade', 'Rock Polish': 'sobe muito a Velocidade', 'Curse': 'sobe Ataque e Defesa, mas fica mais lento', 'Clangorous Soul': 'sobe todos os atributos, gastando um pouco de vida', 'Growth': 'sobe Ataque e Ataque Especial', 'Coil': 'sobe Ataque, Defesa e Precisão', 'Iron Defense': 'sobe muito a Defesa', 'Acid Armor': 'sobe muito a Defesa', 'Cosmic Power': 'sobe Defesa e Defesa Especial', 'Hone Claws': 'sobe Ataque e Precisão', 'Tail Glow': 'sobe muito o Ataque Especial', 'Work Up': 'sobe Ataque e Ataque Especial', 'Victory Dance': 'sobe Ataque, Defesa e Velocidade', 'Shift Gear': 'sobe Ataque e Velocidade', 'No Retreat': 'sobe todos os atributos, mas prende o Pokémon na luta', 'Geomancy': 'sobe muito vários atributos'};
-const RECOV = ['Recover', 'Roost', 'Soft-Boiled', 'Synthesis', 'Morning Sun', 'Moonlight', 'Slack Off', 'Rest', 'Wish', 'Milk Drink', 'Shore Up', 'Strength Sap', 'Life Dew', 'Heal Order', 'Healing Wish', 'Pain Split'];
+const RECOV = ['Recover', 'Roost', 'Soft-Boiled', 'Synthesis', 'Morning Sun', 'Moonlight', 'Slack Off', 'Rest', 'Wish', 'Milk Drink', 'Shore Up', 'Strength Sap', 'Life Dew', 'Heal Order', 'Pain Split'];
+const WEATHER = {'Drought': ['sol', 'golpes de Fogo ficam 50% mais fortes e os de Água 50% mais fracos'], 'Orichalcum Pulse': ['sol', 'golpes de Fogo ficam 50% mais fortes e os de Água 50% mais fracos'], 'Drizzle': ['chuva', 'golpes de Água ficam 50% mais fortes e os de Fogo 50% mais fracos'], 'Sand Stream': ['tempestade de areia', 'machuca quem não é de Pedra, Terra ou Aço, e dá mais defesa especial aos de Pedra'], 'Snow Warning': ['neve', 'dá mais defesa aos Pokémon de Gelo e permite usar Aurora Veil']};
 const PIVOT = ['U-turn', 'Volt Switch', 'Flip Turn', 'Parting Shot', 'Teleport', 'Baton Pass'];
 const STATUSM = {'Toxic': 'envenena o adversário, e o veneno piora a cada turno', 'Will-O-Wisp': 'queima o adversário, o que corta o ataque físico dele', 'Thunder Wave': 'paralisa o adversário, deixando-o lento', 'Glare': 'paralisa o adversário', 'Sleep Powder': 'faz o adversário dormir', 'Spore': 'faz o adversário dormir', 'Hypnosis': 'faz o adversário dormir', 'Stun Spore': 'paralisa o adversário', 'Yawn': 'deixa o adversário com sono', 'Leech Seed': 'rouba um pouco de vida do adversário a cada turno', 'Taunt': 'impede o adversário de usar golpes de status', 'Encore': 'prende o adversário repetindo o mesmo golpe', 'Haze': 'zera todos os aumentos de atributos', 'Trick': 'troca o seu item com o do adversário'};
 const PHAZE = ['Dragon Tail', 'Roar', 'Whirlwind', 'Circle Throw'];
 const SCREEN = ['Reflect', 'Light Screen', 'Aurora Veil'];
 const PRIO = ['Extreme Speed', 'Sucker Punch', 'Bullet Punch', 'Aqua Jet', 'Ice Shard', 'Shadow Sneak', 'Mach Punch', 'Quick Attack', 'Fake Out', 'Accelerock', 'Vacuum Wave', 'Water Shuriken', 'Thunderclap', 'Grassy Glide', 'First Impression', 'Jet Punch'];
-const UTIL = {'Knock Off': 'tira o item do adversário', 'Protect': 'bloqueia qualquer golpe por um turno', 'Substitute': 'cria um boneco que absorve dano no lugar dele', 'Defog': 'remove pedras e espinhos do seu lado', 'Rapid Spin': 'remove pedras e espinhos do seu lado', 'Trick Room': 'inverte a ordem: os mais lentos atacam primeiro', 'Court Change': 'troca as armadilhas de lado'};
+const UTIL = {'Knock Off': 'tira o item do adversário', 'Protect': 'bloqueia qualquer golpe por um turno', 'Substitute': 'cria um boneco que absorve dano no lugar dele', 'Defog': 'remove pedras e espinhos do seu lado', 'Rapid Spin': 'remove pedras e espinhos do seu lado', 'Trick Room': 'inverte a ordem: os mais lentos atacam primeiro', 'Court Change': 'troca as armadilhas de lado', 'Healing Wish': 'sacrifica este Pokémon (ele desmaia) para curar por completo o próximo aliado que entrar'};
 function plan(s, x) {
   const mv = x.moves.map(m => m.split(' / ')[0]);
   const has = list => mv.filter(m => (Array.isArray(list) ? list.includes(m) : m in list));
@@ -130,6 +131,8 @@ function plan(s, x) {
   else if (setup.length) out.push(`<b>Posição no time:</b> guarde para o <b>meio ou o fim</b> da luta. Entre quando um aliado cair e o adversário não tiver como te parar.`);
   else if (rec.length) out.push(`<b>Posição no time:</b> use como <b>segurança</b>. Entre quando o adversário atacar com um tipo que ele resiste e recupere a vida depois.`);
   else out.push(`<b>Posição no time:</b> bom <b>atacante principal</b>. Entre quando o tipo do adversário for fraco contra os seus golpes.`);
+  const wx = WEATHER[String(x.ability).split(' / ')[0]];
+  if (wx) out.push(`<b>Clima:</b> ao entrar em campo, a habilidade ${gm('abilities', String(x.ability).split(' / ')[0])} cria <b>${wx[0]}</b> por alguns turnos: ${wx[1]}.`);
   let n = 1;
   if (haz.length) out.push(`<b>${n++}. Abertura:</b> use ${haz.map(m => `${g(m)}, que ${HAZ[m]}`).join('; e ')}. Os adversários vão sofrer dano toda vez que trocarem de Pokémon.`);
   if (setup.length) out.push(`<b>${n++}. Preparação:</b> use ${setup.map(m => `${g(m)}, que ${SETUP[m]}`).join('; e ')}, quando for seguro, de preferência quando o adversário não tiver como te machucar muito.`);
@@ -178,7 +181,24 @@ function setCard(s, x) {
     <b>${T('Natureza', TIPS.nature)}</b><span>${x.nature ? natTxt(x.nature) : '—'}</span>
     <b>${T('EVs', TIPS.evs)}</b><span>${esc(evTxt(x.evs))}</span>
     ${x.tera ? `<b>${T('Tera', TIPS.tera)}</b><span>${x.tera.split(' / ').map(t => esc(tPt(t.toLowerCase()))).join(' ou ')}</span>` : ''}</div>
-    <div class="plan"><h4>🗺️ Como seria a luta</h4><ol>${plan(s, x).map(l => `<li>${l}</li>`).join('')}</ol></div></div>`;
+    ${planBlock(s, x)}</div>`;
+}
+
+// ---------- planos revisados à mão (site/plans.js) têm prioridade sobre o automático ----------
+const PL = window.PLANS || {};
+// markup simples: **negrito** e [[Nome em inglês]] (golpe, item ou habilidade, com tradução e tooltip)
+const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[\[(.+?)\]\]/g, (_, k) => {
+  for (const kind of ['moves', 'items', 'abilities']) if ((N.game[kind] || {})[k]) return gm(kind, k);
+  return esc(k);
+});
+const reviewedPlan = (id, x) => (PL[id] || {})[`${x.fmt}:${x.name}`] || (PL[id] || {})[x.name];
+function planBlock(s, x) {
+  const r = reviewedPlan(s.id, x);
+  if (r) return `<div class="plan rev"><h4>🗺️ Como seria a luta ${T('<span class="badge ok">✍️ revisado à mão</span>', 'Plano escrito e revisado à mão para esta montagem.')}</h4>
+    ${r.posicao ? `<p>${md(r.posicao)}</p>` : ''}<ol>${(r.passos || []).map(l => `<li>${md(l)}</li>`).join('')}</ol>
+    ${r.cuidado ? `<div class="tip">⚠️ ${md(r.cuidado)}</div>` : ''}</div>`;
+  return `<div class="plan"><h4>🗺️ Como seria a luta ${T('<span class="badge">🤖 automático</span>', 'Resumo gerado automaticamente a partir dos golpes. Ainda não foi revisado à mão: pode ser genérico e ter erros.')}</h4>
+    <ol>${plan(s, x).map(l => `<li>${l}</li>`).join('')}</ol></div>`;
 }
 
 // ---------- estado ----------

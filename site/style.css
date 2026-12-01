@@ -85,4 +85,9 @@ body.touring nav{z-index:101}
 .plan h4{margin:0 0 6px;color:var(--acc2)}
 .plan ol{margin:0;padding-left:0;list-style:none}
 .plan li{margin:7px 0;font-size:13.5px}
+.plan.rev ol{list-style:decimal;padding-left:20px}
+.plan.rev p{margin:4px 0 8px;font-size:13.5px}
+.plan .tip{font-size:13px;margin:10px 0 2px}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;background:#2a2f45;color:var(--mut);vertical-align:middle;margin-left:6px}
+.badge.ok{background:#17382c;color:#7fe3b6}
 footer{max-width:1180px;margin:20px auto;padding:0 20px 40px;color:var(--mut);font-size:12.5px}
