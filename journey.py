@@ -34,7 +34,51 @@ def _jload(z, name):
 
 
 def strip_codes(s):
-    return re.sub(r"§.", "", s or "").strip()
+    # remove códigos de cor do Minecraft (§e), inclusive quando vierem escritos como §e
+    return re.sub(r"(?:§|\\u00a7)[0-9a-fk-or]", "", s or "", flags=re.I).strip()
+
+
+def extract_icons(inst, item_ids, icons_dir):
+    """Copia as texturas (PNG) dos itens usados para icons_dir. Procura nos resource packs do modpack,
+    depois nos mods e por fim no jar do Minecraft. As texturas NÃO são versionadas (ver .gitignore)."""
+    inst = Path(inst)
+    sources = (sorted(glob.glob(glob.escape(str(inst / "resourcepacks")) + "/*.zip"), key=lambda p: ("COBBLEVERSE" not in p, p))
+               + sorted(glob.glob(glob.escape(str(inst / "mods")) + "/*.jar")))
+    # jar do Minecraft (launcher do CurseForge)
+    for base in (inst.parents[1] / "Install", inst.parents[0] / "Install"):
+        sources += glob.glob(glob.escape(str(base / "versions")) + "/1.21*/1.21*.jar")
+    idx = {}   # (ns, basename) -> (zip path, member), preferindo textures/item sobre textures/block
+    for src in sources:
+        try:
+            z = zipfile.ZipFile(src)
+        except Exception:
+            continue
+        for member in z.namelist():
+            m = re.match(r"assets/([^/]+)/textures/(item|block)/(?:.+/)?([^/]+)\.png$", member)
+            if not m:
+                continue
+            k = (m[1], m[3])
+            if k not in idx or (idx[k][2] == "block" and m[2] == "item"):
+                idx[k] = (src, member, m[2])
+    # o grupo "tábuas" usa a tábua de carvalho; a bússola do Minecraft só tem quadros numerados
+    alias = {"minecraft:planks": "minecraft:oak_planks", "#minecraft:planks": "minecraft:oak_planks",
+             "minecraft:compass": "minecraft:compass_16"}
+    icons_dir = Path(icons_dir)
+    icons_dir.mkdir(parents=True, exist_ok=True)
+    out = {}
+    for iid in sorted(item_ids):
+        real = alias.get(iid, iid).lstrip("#")
+        ns, _, path = real.partition(":")
+        hit = idx.get((ns, path.split("/")[-1]))
+        if not hit:
+            continue
+        fn = f"{ns}__{path.replace('/', '_')}.png"
+        try:
+            (icons_dir / fn).write_bytes(zipfile.ZipFile(hit[0]).read(hit[1]))
+            out[iid] = "icons/" + fn
+        except Exception:
+            pass
+    return out
 
 
 def kind_of(slug):
@@ -116,7 +160,7 @@ def recipe_ingredients(r):
     return out
 
 
-def build(inst, mc_pt, cob_pt, species_ids, move_pt, ability_pt, item_pt_for_team):
+def build(inst, mc_pt, cob_pt, species_ids, move_pt, ability_pt, item_pt_for_team, icons_dir=None):
     inst = Path(inst)
     rct_path = _find(inst, ["COBBLEVERSE-RCT-DP-*.zip"])
     rct = zipfile.ZipFile(rct_path) if rct_path else None
@@ -186,7 +230,7 @@ def build(inst, mc_pt, cob_pt, species_ids, move_pt, ability_pt, item_pt_for_tea
         for x in n:
             if re.search(r"loot_table/(.*gym_map)\.json$", x) and (rid == "kanto" and x.endswith("/gym_map.json") or x.endswith(f"/{rid}_gym_map.json")):
                 lt = _jload(z, x)
-                txt = json.dumps(lt)
+                txt = json.dumps(lt, ensure_ascii=False)
                 dest = re.search(r'"destination":\s*"([^"]+)"', txt)
                 nm = re.findall(r'"text":\s*"([^"]+)"', txt)
                 first = {"dest": dest[1].split(":")[-1] if dest else None, "name": strip_codes(nm[0]) if nm else None}
@@ -238,6 +282,7 @@ def build(inst, mc_pt, cob_pt, species_ids, move_pt, ability_pt, item_pt_for_tea
         "regions": regions,
         "text": tr_en,
         "items": {i: names.item(i) for i in sorted(used_items)},
+        "icons": extract_icons(inst, used_items, icons_dir) if icons_dir else {},
         "moves": {m: move_pt.get(m) for m in used_moves if move_pt.get(m)},
         "abilities": {a: ability_pt.get(a) for a in used_abil if ability_pt.get(a)},
     }

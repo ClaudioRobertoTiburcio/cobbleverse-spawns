@@ -7,6 +7,9 @@
   const save = p => localStorage.setItem(KEY, JSON.stringify(p));
   let prog = load();
   let region = localStorage.getItem('journey.region') || 'kanto';
+  const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  let reveal = jget('journey.reveal', {});             // times já revelados (aviso de spoiler)
+  const opened = new Set(jget('journey.open', []));    // cartões abertos pelo usuário
 
   // tabela de tipos: atacante -> {2: super efetivo, 5: pouco efetivo, 0: sem efeito}
   const CH = {
@@ -25,7 +28,10 @@
   const TAGN = {'minecraft:planks': 'Tábuas (qualquer)', '#minecraft:planks': 'Tábuas (qualquer)'};
 
   const pretty = s => String(s).replace(/^[^:]+:/, '').replace(/[_/]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-  const item = id => { const n = J.items[id.replace(/^#/, '')]; return TAGN[id] || (n ? both(n.pt, n.en) : esc(pretty(id))); };
+  // ícone do item (textura lida do modpack no build); se faltar, só aparece o texto
+  const ico = (id, cls) => { const u = (J.icons || {})[id] || (J.icons || {})[id.replace(/^#/, '')]; return u ? `<img class="ico ${cls || ''}" src="${esc(u)}" alt="" onerror="this.remove()">` : ''; };
+  const item = id => { const n = J.items[id.replace(/^#/, '')]; return ico(id) + (TAGN[id] || (n ? both(n.pt, n.en) : esc(pretty(id)))); };
+  const cell = c => `<div class="rc">${c ? ico(c, 'big') + '<span>' + esc(itemTxt(c)) + '</span>' : ''}</div>`;
   const itemTxt = id => (TAGN[id] || ((J.items[id.replace(/^#/, '')] || {}).pt) || pretty(id));
   const leader = s => {
     const d = J.text[s.desc_key] || '';
@@ -43,10 +49,10 @@
   function recipeGrid(rec) {
     if (!rec || !rec.grid) return `<ul class="jlist">${(rec ? rec.ing : []).map(i => `<li>${i.n}× ${item(i.id)}</li>`).join('')}</ul>`;
     const cells = rec.grid.flat();
-    return `<div class="rgrid">${cells.map(c => `<div class="rc">${c ? esc(itemTxt(c)) : ''}</div>`).join('')}</div>
+    return `<div class="rgrid">${cells.map(cell).join('')}</div>
       <div class="mut jsmall">${rec.ing.map(i => `${i.n}× ${item(i.id)}`).join(' · ')}</div>`;
   }
-  const blankMap = () => `<div class="rgrid">${['minecraft:paper', 'minecraft:paper', 'minecraft:paper', 'minecraft:paper', 'minecraft:compass', 'minecraft:paper', 'minecraft:paper', 'minecraft:paper', 'minecraft:paper'].map(c => `<div class="rc">${esc(itemTxt(c))}</div>`).join('')}</div>`;
+  const blankMap = () => `<div class="rgrid">${['minecraft:paper', 'minecraft:paper', 'minecraft:paper', 'minecraft:paper', 'minecraft:compass', 'minecraft:paper', 'minecraft:paper', 'minecraft:paper', 'minecraft:paper'].map(cell).join('')}</div>`;
 
   function counters(s) {
     const mem = members(s); if (!mem.length) return '';
@@ -93,11 +99,16 @@
     return `<div class="jstep${done ? ' done' : ''}${next ? ' next' : ''}" style="--tc:${COL[t] || '#667'}">
       <label class="jchk"><input type="checkbox" data-jk="${esc(key(r, s))}"${done ? ' checked' : ''}><span class="jbox">${done ? '✓' : ''}</span></label>
       <div class="jbody">
-        <div class="jhead"><span class="jnum">${s.order}</span><div><b class="jtitle">${esc(leader(s))}</b> ${t ? tchip(t) : ''}
+        <div class="jhead"><span class="jnum">${s.order}</span>${ico(s.badge, 'big')}<div><b class="jtitle">${esc(leader(s))}</b> ${t ? tchip(t) : ''}
           <div class="mut jsmall">${esc(KIND[s.kind] || '')}${bn ? ' · ' + esc(bn) : ''} · time até nível ${esc(s.maxLevel)}${next ? ' · <b class="jnextb">PRÓXIMO PASSO</b>' : ''}</div></div></div>
-        <details${next ? ' open' : ''}><summary>Ver detalhes</summary>
+        <details data-jo="${esc(key(r, s))}"${next || opened.has(key(r, s)) ? ' open' : ''}><summary>Ver detalhes</summary>
           ${howToFind(r, s)}
-          <div class="jhow"><h4>⚔️ O que esperar</h4>${teamHtml(s)}${counters(s)}</div>
+          ${reveal[key(r, s)]
+            ? `<div class="jhow"><h4>⚔️ O que esperar</h4>${teamHtml(s)}${counters(s)}
+                <button class="ghost jsmall" data-jv="${esc(key(r, s))}">Esconder o time</button></div>`
+            : `<div class="jspoil"><b>⚠️ Cuidado, spoiler!</b>
+                <p>Quer descobrir contra quais Pokémon você vai lutar neste ginásio?</p>
+                <button class="ghost" data-jv="${esc(key(r, s))}">Mostrar o time</button></div>`}
         </details></div></div>`;
   }
 
@@ -129,6 +140,16 @@
       if (c.checked) prog[c.dataset.jk] = 1; else delete prog[c.dataset.jk];
       save(prog); const y = scrollY; window.vJourney(); scrollTo(0, y);
     });
+    app.querySelectorAll('[data-jv]').forEach(b => b.onclick = () => {
+      const k = b.dataset.jv; if (reveal[k]) delete reveal[k]; else reveal[k] = 1;
+      localStorage.setItem('journey.reveal', JSON.stringify(reveal));
+      opened.add(k); localStorage.setItem('journey.open', JSON.stringify([...opened]));
+      const y = scrollY; window.vJourney(); scrollTo(0, y);
+    });
+    app.querySelectorAll('details[data-jo]').forEach(d => d.addEventListener('toggle', () => {
+      if (d.open) opened.add(d.dataset.jo); else opened.delete(d.dataset.jo);
+      localStorage.setItem('journey.open', JSON.stringify([...opened]));
+    }));
     const rs = document.getElementById('jreset');
     if (rs) rs.onclick = () => { if (confirm('Limpar o progresso de ' + r.name + '?')) { Object.keys(prog).filter(k => k.startsWith(r.id + ':')).forEach(k => delete prog[k]); save(prog); window.vJourney(); } };
   };

@@ -3,3 +3,4 @@ __pycache__/
 site/data.json
 relevant.json
 dump_rel.py
+site/icons/
