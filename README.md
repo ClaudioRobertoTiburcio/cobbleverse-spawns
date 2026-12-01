@@ -2,6 +2,19 @@
 
 Site estático, em português, para jogadores (inclusive quem nunca jogou Minecraft nem Pokémon) consultarem **onde cada Pokémon aparece**, **quais são os melhores de cada tipo** e **como jogar com eles** num modpack de Cobblemon. Testado com COBBLEVERSE 1.8.1 (Cobblemon 1.8.4, Minecraft 1.21.1).
 
+**Site online:** https://claudiorobertotiburcio.github.io/cobbleverse-spawns/
+
+## Como é
+
+| | |
+|---|---|
+| ![Lista de Pokémon](docs/img/01-lista.png) | ![Ficha do Garchomp com montagens e plano de batalha](docs/img/02-garchomp.png) |
+| **Lista:** busca e filtros por tipo e raridade | **Ficha:** stats, dica de jogo, montagens do Smogon e "Como seria a luta" |
+| ![Pokémon por bioma](docs/img/03-bioma.png) | ![Melhores por tipo](docs/img/04-ranking.png) |
+| **Por bioma:** quem aparece onde, por raridade | **Melhores por tipo:** ranking com explicação simples |
+| ![Guia do iniciante](docs/img/05-guia.png) | ![Tutorial na primeira visita](docs/img/06-tutorial.png) |
+| **Guia do iniciante:** atributos, tipos, IVs, EVs… | **Tutorial** que abre na primeira visita |
+
 ## O que tem
 
 - **Pokémon:** busca, filtro por tipo e raridade, stats, onde achar (biomas, horário, clima…) e como jogar.
@@ -19,7 +32,7 @@ O `site/data.js` já vem gerado para o COBBLEVERSE 1.8.1. Basta servir a pasta `
 python -m http.server 8765 --directory site
 ```
 
-Abra http://localhost:8765 (ou publique a pasta `site/` no GitHub Pages).
+Abra http://localhost:8765. No GitHub, o workflow `.github/workflows/pages.yml` publica a pasta `site/` no GitHub Pages a cada push na `main`.
 
 ## Gerar dados para outra versão do modpack
 
