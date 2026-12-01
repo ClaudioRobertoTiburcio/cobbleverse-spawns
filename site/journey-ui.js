@@ -46,6 +46,29 @@
   const stepType = s => (s.map && COL[s.map.deco]) ? s.map.deco : domType(s);
   const key = (r, s) => r.id + ':' + s.slug;
 
+  // ---------- itens: como conseguir (receita, drop de Pokémon, baús, loja) ----------
+  const SRC = J.itemSrc || {};
+  const itemHref = id => H('item', id.replace(':', '__'));
+  const itemFromUrl = s => String(s || '').replace('__', ':');
+  const tagName = t => (J.tagNames || {})[t.replace(/^#/, '')] || pretty(t);
+  const nm = id => id.startsWith('#') ? tagName(id) : ((J.items[id] || {}).pt || pretty(id));
+  const nmBoth = id => id.startsWith('#') ? esc(tagName(id)) : (J.items[id] ? both(J.items[id].pt, J.items[id].en) : esc(pretty(id)));
+  const hasSrc = id => !!SRC[id];
+  // selos: o que dá para fazer com o item (🔨 fazer, 🎁 cai de Pokémon, 📦 baús, 🛒 loja)
+  const srcFlags = id => { const s = SRC[id]; if (!s) return []; const f = [];
+    if (s.craft.length) f.push(['🔨', 'Dá para fazer (receita)']);
+    if (s.drops.length) f.push(['🎁', 'Cai de Pokémon derrotados']);
+    if (s.chests.length) f.push(['📦', 'Aparece em baús, estruturas ou recompensas']);
+    if (s.shop.some(x => x.kind === 'shop')) f.push(['🛒', 'À venda na loja']);
+    return f; };
+  const srcBadges = id => { const f = srcFlags(id); return f.length ? `<span class="srcb">${f.map(([e, t]) => `<span title="${esc(t)}">${e}</span>`).join('')}</span>` : ''; };
+  // item clicável dentro do cartão do time (que já é um link para o Pokémon, então não pode ser outro <a>)
+  const itemChip = id => `<span class="ilink" data-item="${esc(id)}" role="link" tabindex="0" title="Ver como conseguir">${item(id)}</span> ${srcBadges(id)}`;
+  const openItem = el => { scrollMap[location.hash] = scrollY; delete scrollMap[itemHref(el.dataset.item)]; location.hash = itemHref(el.dataset.item); };
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-item]'); if (t) { e.preventDefault(); e.stopPropagation(); openItem(t); } }, true);
+  document.addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('[data-item]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openItem(t); } });
+  window.itemTitle = sid => { const id = itemFromUrl(sid); return (J.items[id] || {}).pt || pretty(id); };
+
   function recipeGrid(rec) {
     if (!rec || !rec.grid) return `<ul class="jlist">${(rec ? rec.ing : []).map(i => `<li>${i.n}× ${item(i.id)}</li>`).join('')}</ul>`;
     const cells = rec.grid.flat();
@@ -73,7 +96,7 @@
         ${sp ? img(sp) : ''}<div><b>${esc(sp ? sp.name : pretty(p.species))}</b> <span class="mut">nv ${esc(p.level)}</span>
         <div>${sp ? sp.types.map(tchip).join('') : ''}</div>
         <div class="jmoves">${(p.moves || []).map(m => `<span class="chip">${esc(mv(m))}</span>`).join('')}</div>
-        ${p.item ? `<div class="mut jsmall">Item: ${item('cobblemon:' + p.item)}</div>` : ''}
+        ${p.item ? `<div class="mut jsmall">Item: ${itemChip(p.itemId || (p.item.includes(':') ? p.item : 'cobblemon:' + p.item))}</div>` : ''}
         ${p.ability ? `<div class="mut jsmall">Habilidade: ${esc((J.abilities && J.abilities[p.ability]) || pretty(p.ability))}</div>` : ''}</div></div>${sp ? '</a>' : ''}`;
     }).join('')}</div>`;
   }
@@ -153,6 +176,71 @@
     const rs = document.getElementById('jreset');
     if (rs) rs.onclick = () => { if (confirm('Limpar o progresso de ' + r.name + '?')) { Object.keys(prog).filter(k => k.startsWith(r.id + ':')).forEach(k => delete prog[k]); save(prog); window.vJourney(); } };
   };
-  // app.js roda a rota antes deste arquivo carregar: se a página abriu direto em #/jornada, desenha agora
-  if (state.view === 'journey') route();
+  // ---------- página de um item ----------
+  const alink = (id, inner) => hasSrc(id) ? `<a class="ilinkp" href="${itemHref(id)}">${inner}</a>` : inner;
+  const cellAlts = alts => {
+    if (!alts || !alts.length) return '<div class="rc"></div>';
+    const first = alts[0], more = alts.length - 1;
+    return `<div class="rc" title="${esc(alts.map(nm).join(' ou '))}">${ico(first, 'big')}<span>${esc(nm(first))}${more ? ` <b>+${more}</b>` : ''}</span></div>`;
+  };
+  const altsHtml = alts => alts.map(a => alink(a, `${ico(a)}${nmBoth(a)}`)).join(' <span class="mut">ou</span> ');
+  function craftHtml(rec) {
+    const how = (J.recipeNames || {})[rec.type] || pretty(rec.type);
+    const grid = rec.grid ? `<div class="rgrid">${rec.grid.flat().map(cellAlts).join('')}</div>` : '';
+    const alt = rec.ing.some(i => i.alts.length > 1) ? '<div class="mut jsmall">Onde aparece "+N", qualquer uma das opções serve (passe o mouse para ver).</div>' : '';
+    return `<div class="icraft"><div><b>${esc(how)}</b>${rec.count > 1 ? ` · rende ${rec.count}` : ''}</div>${grid}
+      <ul class="jlist">${rec.ing.map(i => `<li>${i.n}× ${altsHtml(i.alts)}</li>`).join('')}</ul>${alt}</div>`;
+  }
+  window.vItem = function () {
+    const app = document.getElementById('app');
+    const id = itemFromUrl(state.detail);
+    const n = J.items[id], s = SRC[id];
+    if (!n && !s) {
+      app.innerHTML = `<div class="crumbs"><a href="${H('journey')}">Jornada</a> <span class="mut">›</span> <b>Item não encontrado</b></div>
+        <div class="note">Não encontrei esse item. Volte para a <a href="${H('journey')}">Jornada</a> e clique em um item de outro Pokémon.</div>`;
+      return;
+    }
+    const nn = n || {pt: pretty(id), en: pretty(id)};
+    const flags = srcFlags(id);
+    const sec = (title, body) => `<div class="panel"><h3>${title}</h3>${body}</div>`;
+    let html = `<div class="crumbs"><a href="${H('journey')}">Jornada</a> <span class="mut">›</span> <b>${esc(nn.pt)}</b></div>
+      <div class="panel idetail"><div class="ipic">${ico(id, 'xl')}</div><div>
+        <h2>${both(nn.pt, nn.en)}</h2>
+        ${nn.desc ? `<p>${esc(nn.desc)}</p>` : ''}
+        <div class="iflags"><b>Como conseguir:</b> ${flags.length ? flags.map(([e, t]) => `<span class="iflag">${e} ${esc(t)}</span>`).join('') : '<span class="mut">não achei nos arquivos do modpack (veja abaixo)</span>'}</div>
+      </div></div>`;
+    if (s && s.craft.length) {
+      html += sec('🔨 Como fazer', s.craft.slice(0, 3).map(craftHtml).join('<hr class="ihr">') +
+        (s.craft.length > 3 ? `<p class="mut jsmall">Há mais ${s.craft.length - 3} receita(s) para o mesmo item.</p>` : ''));
+    }
+    if (s && s.drops.length) {
+      const rows = [...s.drops].sort((a, b) => (b.spawns - a.spawns) || (b.pct - a.pct)).filter(d => S[d.sp]);
+      const show = rows.slice(0, 18);
+      html += sec(`🎁 Cai de Pokémon derrotados (${rows.length})`,
+        `<p class="mut jsmall">Chance de soltar o item ao derrotar o Pokémon na natureza. 100% é garantido. Os que spawnam no seu modpack aparecem primeiro.</p>
+         <div class="idrops">${show.map(d => `<a class="idrop${d.spawns ? '' : ' no'}" href="${H('poke', d.sp)}">${img(S[d.sp])}<span><b>${esc(S[d.sp].name)}</b><br>
+           <span class="mut jsmall">${d.pct >= 100 ? 'sempre' : esc(String(d.pct).replace('.', ',')) + '%'}${d.qty ? ' · ' + esc(d.qty) + ' un.' : ''}${d.spawns ? '' : ' · não spawna'}</span></span></a>`).join('')}</div>
+         ${rows.length > show.length ? `<p class="mut jsmall">…e mais ${rows.length - show.length} Pokémon.</p>` : ''}`);
+    }
+    if (s && s.chests.length) {
+      html += sec('📦 Onde achar',
+        `<p class="mut jsmall">Aparece nas tabelas de loot abaixo. A chance depende de cada estrutura, e itens mais úteis costumam ser mais raros.</p>
+         <ul class="jlist">${s.chests.map(c => `<li><b>${esc(c.label)}</b>${c.where.length ? `<div>${c.where.map(w => `<span class="chip">${esc(w)}</span>`).join('')}${c.n > c.where.length ? `<span class="mut jsmall"> +${c.n - c.where.length}</span>` : ''}</div>` : ''}</li>`).join('')}</ul>`);
+    }
+    const buy = s ? s.shop.filter(x => x.kind === 'shop') : [], sell = s ? s.shop.filter(x => x.kind === 'bank') : [];
+    html += sec('🛒 Loja (CobbleDollars)', buy.length
+      ? `<ul class="jlist">${buy.map(x => `<li>À venda na loja${x.cat ? ` (${esc(x.cat)})` : ''} por <b>${esc(x.price)}</b> CobbleDollars.</li>`).join('')}</ul>`
+      : '<p class="mut">Este item <b>não está à venda</b> na loja padrão do CobbleDollars. Lojas criadas pelo seu servidor não aparecem aqui.</p>');
+    if (sell.length) html += sec('💰 Vender', `<p>O banco compra por <b>${esc(sell[0].price)}</b> CobbleDollars cada.</p>`);
+    if (s && s.usedIn.length) {
+      html += sec('🧩 Serve para fazer', `<div>${s.usedIn.map(u => alink(u, `<span class="chip">${ico(u)}${esc(nm(u))}</span>`)).join('')}${s.usedInN > s.usedIn.length ? `<span class="mut jsmall"> e mais ${s.usedInN - s.usedIn.length}</span>` : ''}</div>`);
+    }
+    if (!s || (!s.craft.length && !s.drops.length && !s.chests.length && !buy.length)) {
+      html += `<div class="note">ℹ️ Não encontrei receita, drop de Pokémon, baú nem loja para este item nos arquivos do modpack. Ele pode vir de um evento, de uma troca ou de uma loja do seu servidor. Pergunte no servidor ou veja a wiki do Cobbleverse.</div>`;
+    }
+    html += `<p class="mut jsmall">Levantado dos arquivos do COBBLEVERSE ${esc(D.meta.version)}: receitas, tabelas de loot, drops dos Pokémon e a configuração do CobbleDollars.</p>`;
+    app.innerHTML = html;
+  };
+  // app.js roda a rota antes deste arquivo carregar: se a página abriu direto em #/jornada ou #/item, desenha agora
+  if (state.view === 'journey' || state.view === 'item') route();
 })();

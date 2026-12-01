@@ -220,9 +220,10 @@ const state = {view: 'poke', detail: null};
 //   #/bioma?b=...        quem aparece em um bioma
 //   #/ranking            melhores por tipo
 //   #/guia               guia do iniciante
-const ROUTES = {poke: 'pokemon', biome: 'bioma', rank: 'ranking', journey: 'jornada', guide: 'guia'};
+//   #/item/cobblemon__hard_stone   como conseguir um item (receita, drops, baús, loja)
+const ROUTES = {poke: 'pokemon', biome: 'bioma', rank: 'ranking', journey: 'jornada', item: 'item', guide: 'guia'};
 const VIEWS = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
-const TITLES = {poke: 'Pokémon', biome: 'Por bioma', rank: 'Melhores por tipo', journey: 'Jornada', guide: 'Guia do iniciante'};
+const TITLES = {poke: 'Pokémon', biome: 'Por bioma', rank: 'Melhores por tipo', journey: 'Jornada', item: 'Item', guide: 'Guia do iniciante'};
 const H = (view, id, q) => '#/' + ROUTES[view] + (id ? '/' + encodeURIComponent(id) : '') + (q && String(q) ? '?' + q : '');
 history.scrollRestoration = 'manual';
 const scrollMap = {};   // posição de rolagem de cada endereço, para o voltar cair onde você estava
@@ -243,11 +244,14 @@ function route() {
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent), q = new URLSearchParams(qs || '');
   state.view = VIEWS[parts[0]] || 'poke';
   state.detail = state.view === 'poke' && parts[1] && S[parts[1]] ? parts[1] : null;
+  if (state.view === 'item') state.detail = parts[1] || null;   // id do item, com "__" no lugar de ":"
   if (state.view === 'poke' && !state.detail) { F.q = q.get('q') || ''; F.t = q.get('t') || ''; F.r = q.get('r') || ''; F.lim = +q.get('n') || 120; }
   if (state.view === 'biome') { B.sel = q.get('b') || ''; B.pos = q.get('p') || ''; }
   if (state.view === 'rank') { R.m = METRIC[q.get('m')] ? q.get('m') : 'bst'; R.fin = q.get('f') !== '0'; R.leg = q.get('l') !== '0'; R.top = [5, 10, 20].includes(+q.get('n')) ? +q.get('n') : 10; }
-  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === state.view));
-  document.title = (state.detail ? S[state.detail].name : TITLES[state.view]) + ' · Cobbleverse – Guia de Spawns';
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (state.view === 'item' ? 'journey' : state.view)));
+  const title = state.view === 'item' ? (window.itemTitle && state.detail ? window.itemTitle(state.detail) : TITLES.item)
+    : state.detail ? S[state.detail].name : TITLES[state.view];
+  document.title = title + ' · Cobbleverse – Guia de Spawns';
   render();
   scrollTo(0, scrollMap[location.hash] || 0);
 }
@@ -436,7 +440,7 @@ function vGuide() {
     <p>É a maior comunidade de batalhas competitivas de Pokémon. Os formatos <b>OU, Ubers, UU…</b> são categorias de força: <b>OU</b> é o padrão mais jogado e <b>Ubers</b> reúne os mais fortes. Neste site usamos as montagens deles só como <b>inspiração</b>. Para jogar normalmente no servidor, você não precisa seguir nada à risca.</p></div></div>`;
 }
 
-function render() { ({poke: vPoke, biome: vBiome, rank: vRank, guide: vGuide, journey: () => window.vJourney()})[state.view](); }
+function render() { ({poke: vPoke, biome: vBiome, rank: vRank, guide: vGuide, journey: () => window.vJourney && window.vJourney(), item: () => window.vItem && window.vItem()})[state.view](); }   // journey-ui.js carrega depois e desenha ao terminar
 
 // ---------- tutorial ----------
 const STEPS = [

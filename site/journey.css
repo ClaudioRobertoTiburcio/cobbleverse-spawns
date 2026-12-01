@@ -44,3 +44,23 @@ details summary{cursor:pointer;color:var(--acc2);margin:8px 0;font-weight:600}
 .jspoil{background:#2a2410;border:1px solid #6e5a1a;border-radius:10px;padding:10px 14px;margin:8px 0;color:#f6e6b0}
 .jspoil p{margin:4px 0 8px}
 .jcount .t{margin-right:2px}
+/* itens: como conseguir */
+.ilink{cursor:pointer;border-bottom:1px dotted var(--acc2)}
+.ilink:hover,.ilink:focus-visible{color:var(--acc2);outline:none}
+.srcb{margin-left:4px;letter-spacing:2px;cursor:help}
+.ico.xl{width:64px;height:64px;margin:0}
+.idetail{display:flex;gap:18px;align-items:center}
+.ipic{flex:none;width:96px;height:96px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#ffffff14,transparent 70%);border-radius:var(--r)}
+.idetail h2{margin:0 0 4px}
+.iflags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.iflag{background:#0e1424;border:1px solid var(--line);border-radius:99px;padding:2px 12px;font-size:13px}
+.icraft .rgrid{grid-template-columns:repeat(3,minmax(78px,120px))}
+.ihr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ilinkp{color:var(--acc2);text-decoration:none}
+.ilinkp:hover{text-decoration:underline}
+.idrops{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.idrop{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:4px 10px 4px 4px;color:inherit;text-decoration:none}
+.idrop:hover{border-color:var(--acc2)}
+.idrop.no{opacity:.6}
+.idrop img{width:48px;height:48px;image-rendering:pixelated}
+@media(max-width:600px){.idetail{flex-direction:column;text-align:center}}

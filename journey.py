@@ -96,7 +96,17 @@ class Names:
     """Nomes de itens: pt (Minecraft/Cobblemon) com fallback em inglês (resource pack do modpack)."""
 
     def __init__(self, inst, mc_pt, cob_pt):
-        self.mc_pt, self.cob_pt, self.en = mc_pt, cob_pt, {}
+        self.mc_pt, self.cob_pt, self.en, self.pt_extra = mc_pt, cob_pt, {}, {}
+        # nomes dos itens do Mega Showdown (Mega Stones etc.): en e, se houver, pt
+        for jar in glob.glob(glob.escape(str(inst / "mods")) + "/mega_showdown*.jar"):
+            try:
+                z = zipfile.ZipFile(jar)
+                for n in z.namelist():
+                    if re.search(r"assets/mega_showdown/lang/(en_us|pt_br)\.json$", n):
+                        d = json.loads(z.read(n))
+                        (self.pt_extra if n.endswith("pt_br.json") else self.en).update(d)
+            except Exception:
+                pass
         for rp in glob.glob(glob.escape(str(inst / "resourcepacks")) + "/COBBLEVERSE*.zip"):
             try:
                 z = zipfile.ZipFile(rp)
@@ -121,10 +131,17 @@ class Names:
     def item(self, iid):
         ns, _, path = iid.partition(":")
         keys = [f"item.{ns}.{path}", f"block.{ns}.{path}"]
-        pt = next((self.mc_pt.get(k) or self.cob_pt.get(k) for k in keys if self.mc_pt.get(k) or self.cob_pt.get(k)), None)
+        pt = next((self.mc_pt.get(k) or self.cob_pt.get(k) or self.pt_extra.get(k) for k in keys
+                   if self.mc_pt.get(k) or self.cob_pt.get(k) or self.pt_extra.get(k)), None)
         en = next((self.en[k] for k in keys if k in self.en), None)
         pretty = path.replace("_", " ").title()
-        return {"pt": pt or en or pretty, "en": en or pretty}
+        out = {"pt": pt or en or pretty, "en": en or pretty}
+        # descrição do efeito (texto do jogo, em pt quando existir)
+        desc = next((d for k in keys for d in (self.cob_pt.get(k + ".tooltip"), self.pt_extra.get(k + ".tooltip"),
+                                                 self.en.get(k + ".tooltip")) if d), None)
+        if desc:
+            out["desc"] = desc
+        return out
 
 
 def recipe_ingredients(r):
@@ -160,7 +177,12 @@ def recipe_ingredients(r):
     return out
 
 
-def build(inst, mc_pt, cob_pt, species_ids, move_pt, ability_pt, item_pt_for_team, icons_dir=None):
+def item_id(held):
+    """Item segurado pelo treinador -> id completo. Alguns já vêm com namespace (ex.: mega_showdown:absolite)."""
+    return held if ":" in held else "cobblemon:" + held
+
+
+def build(inst, mc_pt, cob_pt, species_ids, move_pt, ability_pt, item_pt_for_team, icons_dir=None, spawnable=()):
     inst = Path(inst)
     rct_path = _find(inst, ["COBBLEVERSE-RCT-DP-*.zip"])
     rct = zipfile.ZipFile(rct_path) if rct_path else None
@@ -250,9 +272,10 @@ def build(inst, mc_pt, cob_pt, species_ids, move_pt, ability_pt, item_pt_for_tea
                     held = held[0] if isinstance(held, list) and held else (held or None)
                     mv = p.get("moveset", [])
                     team.append({"species": p.get("species"), "level": p.get("level"), "moves": mv, "item": held,
+                                 "itemId": item_id(held) if held else None,
                                  "ability": p.get("ability"), "nature": p.get("nature")})
                     used_moves.update(mv)
-                    if held: used_items.add("cobblemon:" + held)
+                    if held: used_items.add(item_id(held))
                     if p.get("ability"): used_abil.add(p["ability"])
             # gym key (item-chave) e mapa: associa pelo trecho do id do treinador
             gkey = next((k for k in trades if tid.split("_", 1)[-1] in k or tid in k), None)
@@ -276,12 +299,20 @@ def build(inst, mc_pt, cob_pt, species_ids, move_pt, ability_pt, item_pt_for_tea
         if table_id: used_items.add(table_id)
         regions.append({"id": rid, "name": rname, "optional": optional, "table": ({"id": table_id, "recipe": table} if table else None),
                         "firstMap": first, "steps": steps})
+    # ---- como conseguir cada item (receita, drops, baús, loja), lido dos arquivos do modpack ----
+    import item_sources
+    src = item_sources.build(inst, [i for i in used_items if not i.startswith(("minecraft:", "#"))], spawnable)
+    for iid, s in src.items():   # itens relacionados também precisam de nome e ícone (ingredientes e o que se faz com ele)
+        used_items.add(iid)
+        used_items.update(s["usedIn"])
+        used_items.update(a for rec in s["craft"] for ing in rec["ing"] for a in ing["alts"] if not a.startswith("#"))
     # ---- textos (en) dos advancements e nomes de itens ----
     tr_en = {k: v for k, v in names.en.items() if k.startswith("advancements.cobbleverse.")}
     return {
         "regions": regions,
         "text": tr_en,
         "items": {i: names.item(i) for i in sorted(used_items)},
+        "itemSrc": src, "tagNames": item_sources.TAGS_PT, "recipeNames": item_sources.RECIPE_PT,
         "icons": extract_icons(inst, used_items, icons_dir) if icons_dir else {},
         "moves": {m: move_pt.get(m) for m in used_moves if move_pt.get(m)},
         "abilities": {a: ability_pt.get(a) for a in used_abil if ability_pt.get(a)},
