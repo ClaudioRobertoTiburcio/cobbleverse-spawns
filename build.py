@@ -164,5 +164,12 @@ out.write_text(payload, encoding="utf-8")
 # data.js permite abrir index.html direto do disco (file://), sem servidor
 (out.parent / "data.js").write_text("window.DATA=" + payload + ";", encoding="utf-8")
 print(meta, "tags:", len(tag_out), "->", out, f"{out.stat().st_size/1024:.0f} KB")
+# Jornada (ginásios, Elite 4 e campeão das regiões)
+import journey
+move_pt = {k.split(".")[-1]: v for k, v in lang.items() if k.startswith("cobblemon.move.") and k.count(".") == 2}
+abil_pt = {k.split(".")[-1]: v for k, v in lang.items() if k.startswith("cobblemon.ability.") and k.count(".") == 2}
+J = journey.build(inst, mc, lang, set(sp_out), move_pt, abil_pt, None)
+(out.parent / "journey.js").write_text("window.JOURNEY=" + json.dumps(J, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
+print("Jornada:", {r["id"]: len(r["steps"]) for r in J["regions"]}, "itens:", len(J["items"]))
 missing = sorted({s["pokemon"] for s in sw_out if s["pokemon"] not in sp_out})
 print("spawns sem espécie:", len(missing), missing[:15])

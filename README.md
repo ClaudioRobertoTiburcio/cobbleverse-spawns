@@ -21,6 +21,7 @@ Site estático, em português, para jogadores (inclusive quem nunca jogou Minecr
 - **Por bioma:** escolha um bioma e veja quem aparece, por raridade. Nomes em português com o inglês ao lado.
 - **Melhores por tipo:** ranking com explicação simples do que o número significa e se o Pokémon aparece na natureza.
 - **Guia do iniciante:** atributos, tipos, IVs, EVs, natureza, habilidades, itens, golpes, raridade.
+- **Jornada:** linha do tempo de ginásios, Elite 4 e campeão de Kanto, Johto, Hoenn e Sinnoh, com checklist salvo no navegador. Para cada ginásio mostra o item-chave e o mapa do cartógrafo (com a receita), a mesa de cartografia da região, o time do líder (lido dos arquivos do RCT mod) e os tipos que mais ajudam. Gerada pelo `journey.py` a partir da instância do modpack; Johto, Hoenn e Sinnoh vêm dos pacotes opcionais em `datapacks/extra`.
 - **Tutorial** na primeira visita (botão "Ver tutorial" para rever).
 - **Montagens do Smogon** (golpes, item, natureza, EVs) traduzidas, e dicas escritas à mão para ~150 Pokémon relevantes (`site/guides.js`).
 

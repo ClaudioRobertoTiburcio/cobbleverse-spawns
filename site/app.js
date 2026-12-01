@@ -383,7 +383,7 @@ function vGuide() {
     <p>É a maior comunidade de batalhas competitivas de Pokémon. Os formatos <b>OU, Ubers, UU…</b> são categorias de força: <b>OU</b> é o padrão mais jogado e <b>Ubers</b> reúne os mais fortes. Neste site usamos as montagens deles só como <b>inspiração</b>. Para jogar normalmente no servidor, você não precisa seguir nada à risca.</p></div></div>`;
 }
 
-function render() { ({poke: vPoke, biome: vBiome, rank: vRank, guide: vGuide})[state.view](); }
+function render() { ({poke: vPoke, biome: vBiome, rank: vRank, guide: vGuide, journey: () => window.vJourney()})[state.view](); }
 
 // ---------- tutorial ----------
 const STEPS = [
