@@ -34,20 +34,26 @@ python -m http.server 8765 --directory site
 
 Abra http://localhost:8765. No GitHub, o workflow `.github/workflows/pages.yml` publica a pasta `site/` no GitHub Pages a cada push na `main`.
 
-## Planos de luta: automáticos e revisados à mão
+## Planos de luta: automáticos e resumos do Smogon
 
-Cada montagem do Smogon tem uma seção **"Como seria a luta"**. Por padrão ela é **gerada por regras** a partir dos golpes (selo 🤖 *automático*): é genérica e pode ter erros. Aos poucos, os planos são **escritos e revisados à mão** em [`site/plans.js`](site/plans.js) (selo ✍️ *revisado à mão*), e esses têm prioridade sobre o automático.
+Cada montagem tem uma seção **"Como seria a luta"** com um de dois selos:
 
-Para acompanhar e continuar:
+- **🤖 automático:** gerado por regras a partir dos golpes. É genérico e pode ter erros.
+- **📚 resumo do Smogon:** resumo em português da **análise escrita por jogadores competitivos no Smogon**, com crédito aos autores e link para o original. Fica em [`site/plans.js`](site/plans.js) e tem prioridade sobre o automático.
+
+O conteúdo desses resumos vem exclusivamente da análise do Smogon (via [pkmn/smogon](https://github.com/pkmn/smogon)), e não de conhecimento próprio. São resumos curtos e simplificados, **não traduções integrais**: o texto é de autoria dos jogadores do Smogon, então ele não é republicado por inteiro. Cerca de 65% das montagens têm análise escrita; as demais continuam no automático.
+
+Para ler os textos e continuar aos poucos:
 
 ```
-python tools/plans_todo.py              # próximos 10 a escrever, por prioridade
-python tools/plans_todo.py --species garchomp   # montagens de um Pokémon e quais já foram revisadas
-python tools/plans_todo.py --stats      # cobertura por formato
-python tools/plans_todo.py --check      # confere o plans.js (montagem existe? [[termo]] tem tradução?)
+python tools/smogon_analyses.py --coverage         # quantas montagens têm análise escrita
+python tools/smogon_analyses.py --next 10          # próximas com análise e sem resumo
+python tools/smogon_analyses.py --species garchomp # texto das análises de um Pokémon, para resumir
+python tools/plans_todo.py --stats                 # cobertura dos resumos por formato
+python tools/plans_todo.py --check                 # confere o plans.js (autores, montagem existe, termos traduzidos)
 ```
 
-O formato do `plans.js` está explicado no comentário no topo do arquivo. Para corrigir um plano, edite a entrada dele e rode o `--check`.
+O formato do `plans.js` está explicado no comentário no topo do arquivo.
 
 ## Gerar dados para outra versão do modpack
 

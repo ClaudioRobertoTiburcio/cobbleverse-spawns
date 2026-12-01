@@ -194,9 +194,16 @@ const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[\[(.+?)
 const reviewedPlan = (id, x) => (PL[id] || {})[`${x.fmt}:${x.name}`] || (PL[id] || {})[x.name];
 function planBlock(s, x) {
   const r = reviewedPlan(s.id, x);
-  if (r) return `<div class="plan rev"><h4>🗺️ Como seria a luta ${T('<span class="badge ok">✍️ revisado à mão</span>', 'Plano escrito e revisado à mão para esta montagem.')}</h4>
-    ${r.posicao ? `<p>${md(r.posicao)}</p>` : ''}<ol>${(r.passos || []).map(l => `<li>${md(l)}</li>`).join('')}</ol>
-    ${r.cuidado ? `<div class="tip">⚠️ ${md(r.cuidado)}</div>` : ''}</div>`;
+  if (r) {
+    const slug = String(x.form || s.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const url = `https://www.smogon.com/dex/sv/pokemon/${slug}/${encodeURIComponent(x.fmt)}/`;
+    const au = (r.autores || []).join(', ');
+    return `<div class="plan rev"><h4>🗺️ Como seria a luta ${T('<span class="badge ok">📚 resumo do Smogon</span>', 'Resumo em português da análise escrita por jogadores no Smogon. Não é a tradução completa: o texto original está no link ao final.')}</h4>
+    ${(r.resumo || r.posicao) ? `<p>${md(r.resumo || r.posicao)}</p>` : ''}<ol>${(r.passos || []).map(l => `<li>${md(l)}</li>`).join('')}</ol>
+    ${r.parceiros ? `<p>👥 <b>Bons parceiros de time:</b> ${md(r.parceiros)}</p>` : ''}
+    ${r.cuidado ? `<div class="tip">⚠️ ${md(r.cuidado)}</div>` : ''}
+    <p class="src">📚 Resumo em português${au ? ` da análise de <b>${esc(au)}</b>` : ''} no Smogon. <a href="${esc(url)}" target="_blank" rel="noopener">Ler a análise original (em inglês) ↗</a></p></div>`;
+  }
   return `<div class="plan"><h4>🗺️ Como seria a luta ${T('<span class="badge">🤖 automático</span>', 'Resumo gerado automaticamente a partir dos golpes. Ainda não foi revisado à mão: pode ser genérico e ter erros.')}</h4>
     <ol>${plan(s, x).map(l => `<li>${l}</li>`).join('')}</ol></div>`;
 }

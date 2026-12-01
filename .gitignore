@@ -3,3 +3,5 @@ __pycache__/
 site/data.json
 relevant.json
 dump_rel.py
+dump_sets.py
+tools/.cache/

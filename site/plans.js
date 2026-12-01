@@ -1,70 +1,68 @@
-// Planos de luta revisados à mão. Têm prioridade sobre o plano automático do app.js.
+// Resumos em português das ANÁLISES ESCRITAS DO SMOGON, por Pokémon e montagem. Têm prioridade sobre o plano automático.
+//
+// Regra: o conteúdo vem da análise do Smogon (python tools/smogon_analyses.py --species <id>), não de conhecimento próprio.
+// São resumos curtos e simplificados, com crédito aos autores e link para o original. Não são traduções integrais.
 //
 // Formato (JSON estrito, sem vírgula sobrando):
-//   "id-da-especie": { "Nome da montagem": { "posicao": "...", "passos": ["...", "..."], "cuidado": "..." } }
-// - O nome da montagem é o do Smogon (o mesmo que aparece no card). Se duas montagens tiverem o mesmo nome em
-//   formatos diferentes, use "formato:Nome" (ex.: "ou:Swords Dance").
+//   "id-da-especie": { "Nome da montagem": {
+//       "autores": ["quem escreveu no Smogon"],
+//       "resumo": "papel da montagem", "passos": ["...", "..."], "parceiros": "...", "cuidado": "..." } }
+// - O nome da montagem é o do Smogon (o mesmo do card). Se houver nomes iguais em formatos diferentes, use "formato:Nome".
 // - Markup: **negrito** e [[Nome em inglês]] para golpe, item ou habilidade (vira tradução + tooltip).
-// - Para ver o que falta e conferir erros:  python tools/plans_todo.py
+// - Para ver o que falta e conferir erros:  python tools/plans_todo.py   (e tools/smogon_analyses.py para ler os textos)
 window.PLANS = {
   "garchomp": {
     "TankChomp": {
-      "posicao": "**Primeiro do time (lead).** Aguenta bem golpes físicos e tem armadilhas para colocar, então abre a luta e prepara o terreno para o resto do time.",
+      "autores": ["Dead by Daylight", "heap"],
+      "resumo": "Papel segundo o Smogon: **peça defensiva**. Ele coloca [[Stealth Rock]] e [[Spikes]], tem bom tipo e bons atributos de defesa, e usa [[Dragon Tail]] para impedir que o adversário se fortaleça.",
       "passos": [
-        "Entre logo no começo e use [[Stealth Rock]]. É o golpe mais importante dele: toda vez que o adversário trocar de Pokémon, ele leva dano (mais ainda se for de Fogo, Voador, Inseto ou Gelo).",
-        "Se ele continuar vivo e o adversário seguir trocando, coloque também [[Spikes]] (até 3 camadas, cada uma machuca mais). Não afeta Pokémon voadores nem os que têm a habilidade Levitate.",
-        "Contra quem ataca com golpes de contato, [[Rough Skin]] e [[Rocky Helmet]] machucam o atacante só por encostar nele. Isso desgasta Pokémon físicos ao longo da luta.",
-        "Use [[Dragon Tail]] em um Pokémon que acabou de se fortalecer (por exemplo com Swords Dance): o adversário é trocado à força, perde os aumentos e ainda leva dano das pedras e espinhos. Atenção: o Dragon Tail age por último no turno.",
-        "Quando precisar causar dano de verdade, use [[Earthquake]]. É super eficaz contra Aço, Fogo, Elétrico, Veneno e Pedra. Não acerta Pokémon voadores."
+        "Use [[Dragon Tail]] contra Pokémon que tentam se fortalecer (por exemplo com Swords Dance): o golpe tira o adversário de campo, e quem não tem [[Heavy-Duty Boots]] ainda sofre o dano das armadilhas ao voltar.",
+        "[[Rough Skin]] junto com [[Rocky Helmet]] machuca quem encosta nele. O Smogon destaca que isso castiga quem usa Rapid Spin para remover as suas armadilhas, e quem usa U-turn sem pensar.",
+        "Tera (se o seu servidor tiver): Tera Fantasma impede o Rapid Spin, tira as fraquezas a Gelo e Fada e dá imunidade a Lutador. Tera Aço ajuda contra Pokémon de Fada e resiste a Gelo.",
+        "Os EVs dessa montagem servem para ele ficar mais rápido que o Raging Bolt."
       ],
-      "cuidado": "Ele é fraco contra Gelo (dano 4 vezes maior), Dragão e Fada. Também não tem nenhum golpe para recuperar vida, então não fique entrando em todo golpe: cumpra o papel de abertura e deixe outro Pokémon assumir."
+      "parceiros": "Funciona bem em times de **equilíbrio**. O Smogon cita Gholdengo, Zamazenta, Slowking de Galar, Pecharunt e Moltres como parceiros, porque cobrem os adversários de Gelo e Fada que o machucam.",
+      "cuidado": "Ele sofre com golpes de **Gelo** (Kyurem, Darkrai, Dragonite com Ice Spinner) e com Pokémon de **Fada** (Clefable, Hatterene)."
     },
     "Swords Dance": {
-      "posicao": "**Guarde para o meio ou o fim da luta.** Entre quando um dos seus Pokémon cair, ou quando o adversário não consiga te machucar muito, prepare-se e comece a eliminar o time inimigo.",
+      "autores": ["Dead by Daylight", "heap"],
+      "resumo": "Papel segundo o Smogon: **varredor** (sweeper). Ele se fortalece e depois derruba o time adversário.",
       "passos": [
-        "Entre em um momento seguro, por exemplo quando o adversário trocar ou usar um golpe ao qual você resiste. Use [[Swords Dance]] uma vez: o Ataque sobe muito.",
-        "Com o Ataque alto, bata com [[Earthquake]] em tudo que não voe nem tenha Levitate.",
-        "Use [[Scale Shot]] (golpe de Dragão que acerta várias vezes seguidas) contra quem resiste a Terra ou é imune a ele. Com [[Loaded Dice]] ele acerta 4 ou 5 vezes. Depois de usar, a Velocidade sobe, mas a Defesa cai.",
-        "O último golpe é uma escolha: [[Fire Fang]] ajuda contra Planta e Inseto, que resistem a Earthquake. [[Dragon Tail]] serve para forçar a troca de um Pokémon que está te atrapalhando."
+        "[[Swords Dance]] sobe o Ataque e [[Scale Shot]] sobe a Velocidade. Com isso ele passa na frente de muitos Pokémon rápidos (o Smogon cita Dragapult, Weavile e Meowscarada).",
+        "[[Earthquake]] e [[Scale Shot]] (Terra e Dragão) acertam a maior parte do jogo e já têm chance de derrubar de um golpe Pokémon como Dragonite e Kyurem, mesmo antes de se fortalecer.",
+        "[[Fire Fang]] serve para ameaçar Corviknight e Skarmory depois do Swords Dance, e também o Scizor. No lugar dele pode-se usar [[Dragon Tail]] para tirar de campo quem acumula defesa.",
+        "Tera (se o seu servidor tiver): Tera Fogo vira o jogo contra Fada e Gelo e protege de Will-O-Wisp. Tera Fantasma ajuda contra golpes de Lutador."
       ],
-      "cuidado": "Como a Defesa dele cai com o Scale Shot e ele não tem como se curar, evite ficar apanhando. Gelo, Dragão e Fada são os tipos que mais machucam, então troque se o adversário tiver um golpe assim."
+      "parceiros": "Gosta de times **ofensivos** com armadilhas (Stealth Rock e Spikes) colocadas por parceiros como Great Tusk e Glimmora, que ajudam a derrubar adversários mais resistentes. O Smogon cita também Gholdengo, Iron Valiant, Kingambit e Ogerpon-W.",
+      "cuidado": "Pokémon muito rápidos (Iron Valiant com Booster Energy, Enamorus e Darkrai com Choice Scarf) passam na frente dele e o derrubam de um golpe."
     }
   },
   "ninetales": {
     "Sun Setter": {
-      "posicao": "**Primeiro do time.** O papel dele é abrir a luta, criar sol e depois se sacrificar para ajudar um aliado.",
+      "autores": ["arnimacarni"],
+      "resumo": "Papel segundo o Smogon: **criador de sol** (sun setter) e apoio. Ele é mais rápido que o Torkoal, o outro criador de sol, e ameaça já no primeiro turno. Os golpes de apoio dão valor depois. Obs. dos dados do jogo: [[Drought]] é a habilidade **oculta** do Ninetales.",
       "passos": [
-        "Importante: [[Drought]] é a habilidade **oculta** do Ninetales. Se o seu tiver [[Flash Fire]], o sol não aparece. Confira a habilidade antes de montar essa estratégia.",
-        "Ao entrar, [[Drought]] cria sol. Com [[Heat Rock]], o sol dura 8 turnos em vez de 5. No sol, os golpes de Fogo ficam mais fortes e os de Água ficam mais fracos.",
-        "Use [[Will-O-Wisp]] em adversários que batem com golpes físicos: a queimadura corta o Ataque deles pela metade e causa dano a cada turno.",
-        "Use [[Encore]] quando o adversário usar um golpe de status ou de preparação: ele fica preso repetindo esse golpe por alguns turnos, e você aproveita para trocar por um aliado forte.",
-        "Se precisar atacar, [[Weather Ball]] vira um golpe de Fogo bem forte no sol. [[Overheat]] é ainda mais forte, mas baixa o seu Ataque Especial a cada uso.",
-        "[[Healing Wish]] é o último recurso: o Ninetales desmaia, mas o próximo Pokémon que entrar volta com a vida cheia e sem problemas de status. Use quando ele já estiver quase caindo e um aliado importante estiver ferido."
+        "[[Weather Ball]] é o ataque principal e confiável (preferido na versão mais resistente). A versão ofensiva usa [[Overheat]] com Ataque Especial no máximo, para derrubar de um golpe alvos como o Great Tusk.",
+        "[[Encore]] prende o adversário em um golpe inútil, abre espaço para um aliado entrar ou se fortalecer e impede que o Ninetales vire alvo fácil de quem se fortalece.",
+        "[[Will-O-Wisp]] neutraliza atacantes físicos (Great Tusk, Dragonite) e enfraquece Pokémon mais resistentes. Versões ofensivas podem trocá-lo por [[Scorching Sands]] para acertar quem resiste a Fogo.",
+        "[[Healing Wish]] é o último recurso: quando ele já está desgastado, sacrifica-se para que um aliado entre em segurança e com a vida restaurada.",
+        "Tera (se o seu servidor tiver): Fantasma contra o Zamazenta e para bloquear Rapid Spin. Voador contra Pokémon de Terra. Planta para resistir a golpes de Água."
       ],
-      "cuidado": "Ele é frágil. Golpes de Água, Terra e Pedra o machucam muito, e se o adversário também criar um clima (chuva, areia), o seu sol some."
+      "parceiros": "É o centro dos times de **sol**: combina com Pokémon que ficam mais fortes ou rápidos no sol (Walking Wake, Raging Bolt, Venusaur, Iron Moth). Como ele não coloca nem remove armadilhas, o Smogon sugere Great Tusk, Hatterene e Cinderace para isso.",
+      "cuidado": "O Tyranitar pode anular o sol dele. E como ele é frágil, o time precisa de alguém que controle as armadilhas do campo."
     },
     "Aurora Veil": {
-      "posicao": "**Primeiro do time.** Esta montagem é do **Ninetales de Alola** (Gelo e Fada, não o de Fogo). Ele abre a luta criando uma barreira que protege o time inteiro.",
+      "autores": ["FayaWizard"],
+      "resumo": "Papel segundo o Smogon: **abertura** (lead) que cria a barreira [[Aurora Veil]]. Esta montagem é do **Ninetales de Alola** (Gelo e Fada). Com a neve da habilidade, ele monta a barreira em um turno só, o que o deixa na frente de outros que levam dois turnos.",
       "passos": [
-        "Ao entrar, [[Snow Warning]] faz nevar. A neve é a condição para conseguir usar [[Aurora Veil]]: sem neve, o golpe falha.",
-        "Já no primeiro turno use [[Aurora Veil]]. Por vários turnos (8 com [[Light Clay]]) todo o seu time sofre bem menos dano de golpes físicos e especiais.",
-        "Use [[Encore]] quando o adversário usar um golpe de status ou de preparação: ele fica preso repetindo esse golpe e você ganha tempo.",
-        "Se precisar atacar, [[Freeze-Dry]] é um golpe de Gelo que também é forte contra Pokémon de Água. [[Moonblast]] é de Fada e funciona bem contra Dragão, Lutador e Sombrio."
+        "[[Snow Warning]] cria a neve que permite usar [[Aurora Veil]]. Se a montagem tiver [[Snowscape]], ele refaz a neve quando outro Pokémon troca o clima.",
+        "[[Encore]] trava adversários que tentam se fortalecer e dá turnos livres para os seus parceiros se prepararem.",
+        "[[Freeze-Dry]] é o ataque principal contra Landorus-T, Samurott de Hisui, Gliscor e Pelipper (que apaga a neve). [[Moonblast]] é o segundo ataque, mais forte contra Darkrai, Zamazenta e Weavile.",
+        "Se a montagem tiver [[Roar]], ele serve contra times ofensivos para tirar de campo quem está se fortalecendo.",
+        "Ele quase nunca precisa usar Tera. Tera Água serve para tirar as fraquezas a Fogo e Aço."
       ],
-      "cuidado": "Ele é muito frágil e a barreira só dura alguns turnos. Depois de colocar o Aurora Veil, troque por um atacante forte do seu time para aproveitar a proteção. Fogo, Aço, Veneno e Pedra são os tipos que mais o machucam."
-    }
-  },
-  "dodrio": {
-    "Swords Dance": {
-      "posicao": "**Guarde para o meio ou o fim da luta**, como atacante de limpeza: entre quando for seguro, se fortaleça e derrube o que restar do time inimigo.",
-      "passos": [
-        "Entre quando o adversário não conseguir te machucar muito e use [[Swords Dance]]: o Ataque sobe muito. Ele já é muito rápido, então depois disso costuma atacar antes da maioria.",
-        "Ataque com [[Brave Bird]] (Voador, muito forte, mas ele perde uma parte da vida a cada uso) ou com [[Acrobatics]] (também Voador, mas só fica forte se ele não estiver segurando um item).",
-        "No terceiro espaço, [[Low Kick]] machuca mais Pokémon pesados, e [[Knock Off]] tira o item do adversário, além de causar dano.",
-        "[[Quick Attack]] acerta antes dos outros: use para acabar com um Pokémon que está quase caindo. [[Trailblaze]] é um golpe de Planta que sobe a Velocidade dele.",
-        "O item [[Heavy-Duty Boots]] protege dele das pedras (Stealth Rock) que machucam bastante os Pokémon voadores."
-      ],
-      "cuidado": "Ele bate forte, mas aguenta pouco. Golpes de Elétrico, Gelo e Pedra o derrubam rápido, então só entre quando tiver certeza de que não vai levar um desses."
+      "parceiros": "Fica ótimo em times de **ofensiva total**: Kyurem (com Dragon Dance), Zamazenta, Kingambit e Raging Bolt aproveitam a barreira para se fortalecer. O Great Tusk ajuda a remover armadilhas e o Manaphy aguenta golpes de Aço e Fogo.",
+      "cuidado": "O maior problema é o Cinderace, que resiste aos golpes dele e pode roubar a barreira com Court Change. Pokémon de Aço (Gholdengo, Scizor) e o Iron Moth também ignoram os ataques dele, e o Corviknight remove a barreira com Defog."
     }
   }
 };

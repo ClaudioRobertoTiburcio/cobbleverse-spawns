@@ -64,6 +64,8 @@ def main():
                     print(f"[erro] {sid}: montagem '{name}' não existe no Smogon (nomes: {sorted({x['name'] for x in SETS.get(sid, [])})})"); bad += 1
                 if not p.get("passos"):
                     print(f"[erro] {sid}/{name}: sem 'passos'"); bad += 1
+                if not p.get("autores"):
+                    print(f"[erro] {sid}/{name}: sem 'autores' (todo plano deve creditar quem escreveu a análise no Smogon)"); bad += 1
                 txt = " ".join([p.get("posicao", ""), p.get("cuidado", "")] + p.get("passos", []))
                 for term in re.findall(r"\[\[(.+?)\]\]", txt):
                     if not any(term in N.get(k, {}) for k in ("moves", "items", "abilities")):
@@ -97,7 +99,9 @@ def main():
 
     todo = [(sid, x) for sid, x in allsets if not reviewed(plans, sid, x)]
     todo.sort(key=lambda t: (t[0] not in guides, fmt_rank(t[1]["fmt"]), bool(t[1].get("form")), -S[t[0]]["bst"], t[0]))
-    print(f"Faltam {len(todo)} montagens ({len(done)} já revisadas). Próximas {a.n}:\n")
+    print(f"Faltam {len(todo)} montagens ({len(done)} já com resumo do Smogon). Próximas {a.n}:")
+    print("Atenção: só escreva plano para montagens que TÊM análise escrita no Smogon. Para listar só essas:")
+    print("  python tools/smogon_analyses.py --next 10\n")
     for sid, x in todo[:a.n]:
         s = S[sid]
         print(f"- {sid} / \"{x['name']}\"  [{x['fmt']}]  {'/'.join(s['types'])}  total {s['bst']}"
