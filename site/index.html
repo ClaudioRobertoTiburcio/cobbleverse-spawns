@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cobbleverse – Guia de Spawns e Rankings</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo"></div>
+  <div><h1>Cobbleverse – Guia de Spawns e Rankings</h1><small id="meta"></small></div>
+  <span class="spacer"></span>
+  <button class="ghost" id="tourBtn">❓ Ver tutorial</button>
+</header>
+<nav><div class="in" id="nav">
+  <button data-v="poke" class="on">🔎 Pokémon</button>
+  <button data-v="biome">🌲 Por bioma</button>
+  <button data-v="rank">🏆 Melhores por tipo</button>
+  <button data-v="guide">📖 Guia do iniciante</button>
+</div></nav>
+<main id="app"></main>
+<footer>
+  Dados lidos direto dos arquivos do modpack. Sets competitivos: Smogon (via projeto pkmn). Sprites: PokéAPI.
+  Projeto de fã, sem vínculo com Cobblemon, COBBLEVERSE, Smogon ou Nintendo.
+</footer>
+<div id="tour"><div class="veil"></div><div class="card" id="tcard"></div></div>
+<script src="data.js"></script>
+<script src="guides.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
