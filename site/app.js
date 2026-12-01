@@ -220,9 +220,9 @@ const state = {view: 'poke', detail: null};
 //   #/bioma?b=...        quem aparece em um bioma
 //   #/ranking            melhores por tipo
 //   #/guia               guia do iniciante
-const ROUTES = {poke: 'pokemon', biome: 'bioma', rank: 'ranking', guide: 'guia'};
+const ROUTES = {poke: 'pokemon', biome: 'bioma', rank: 'ranking', journey: 'jornada', guide: 'guia'};
 const VIEWS = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
-const TITLES = {poke: 'Pokémon', biome: 'Por bioma', rank: 'Melhores por tipo', guide: 'Guia do iniciante'};
+const TITLES = {poke: 'Pokémon', biome: 'Por bioma', rank: 'Melhores por tipo', journey: 'Jornada', guide: 'Guia do iniciante'};
 const H = (view, id, q) => '#/' + ROUTES[view] + (id ? '/' + encodeURIComponent(id) : '') + (q && String(q) ? '?' + q : '');
 history.scrollRestoration = 'manual';
 const scrollMap = {};   // posição de rolagem de cada endereço, para o voltar cair onde você estava
@@ -436,7 +436,7 @@ function vGuide() {
     <p>É a maior comunidade de batalhas competitivas de Pokémon. Os formatos <b>OU, Ubers, UU…</b> são categorias de força: <b>OU</b> é o padrão mais jogado e <b>Ubers</b> reúne os mais fortes. Neste site usamos as montagens deles só como <b>inspiração</b>. Para jogar normalmente no servidor, você não precisa seguir nada à risca.</p></div></div>`;
 }
 
-function render() { ({poke: vPoke, biome: vBiome, rank: vRank, guide: vGuide})[state.view](); }
+function render() { ({poke: vPoke, biome: vBiome, rank: vRank, guide: vGuide, journey: () => window.vJourney()})[state.view](); }
 
 // ---------- tutorial ----------
 const STEPS = [
