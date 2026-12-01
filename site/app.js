@@ -90,7 +90,12 @@ const FMT = {
   uubl: ['UUBL', 'quase OU', 'Pokémon fortes demais para o UU, mas que ainda não estão no OU.'],
   ubersuu: ['Ubers UU', 'Ubers menos usados', 'Os Pokémon menos usados do grupo Ubers.'],
 };
-const fmtLabel = f => { const x = FMT[f]; return x ? T(`<b>${x[0]}</b> · ${x[1]}`, x[2]) : esc(f.toUpperCase()); };
+FMT.balancedhackmons = ['Balanced Hackmons', 'regras livres', 'Formato de brincadeira do Smogon em que quase tudo é permitido, até combinações que não existem no jogo normal. Pode ignorar.'];
+FMT.nationaldexubers = ['National Dex Ubers', 'todos, os mais fortes', 'Como o National Dex, mas só com os Pokémon mais fortes de todas as gerações.'];
+FMT.nationaldexuu = ['National Dex UU', 'todos, pouco usados', 'Como o National Dex, mas um degrau abaixo do OU.'];
+const fmtPretty = f => f.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
+const fmtLabel = f => { const x = FMT[f]; return x ? T(`<b>${x[0]}</b> · ${x[1]}`, x[2]) : T(`<b>${esc(fmtPretty(f))}</b>`, 'Formato especial do Smogon, com regras próprias. Serve só de inspiração, pode ignorar.'); };
+const formLabel = f => T(esc(f.replace(/-Mega(-[XY])?$/, (m, z) => ' (Mega' + (z ? ' ' + z.slice(1) : '') + ')').replace(/^(\S+?)-(\S+)$/, '$1 ($2)')), 'Esta montagem é de uma forma especial do Pokémon (Mega Evolução ou forma regional), não da forma normal.');
 const TIPS = {
   moves: 'Os 4 golpes que o Pokémon vai usar na luta. Passe o mouse em cada um para ver o que faz.',
   item: 'Objeto que o Pokémon segura e que ajuda na luta. Cada Pokémon segura um só.',
@@ -144,13 +149,14 @@ const evTxt = evs => { const e = Object.entries(evs || {}).filter(([, v]) => v >
 
 function role(s, set) {
   const e = set ? set.evs || {} : null;
+  const ev = !!e && Object.values(e).some(v => v > 0);   // set com EVs de verdade (zeros não contam)
   const st = s.stats;
   let a, sp, bulk;
-  if (e && Object.keys(e).length) { a = e.atk || 0; sp = e.spa || 0; bulk = (e.hp || 0) + (e.def || 0) + (e.spd || 0); var fast = (e.spe || 0) >= 200; }
+  if (ev) { a = e.atk || 0; sp = e.spa || 0; bulk = (e.hp || 0) + (e.def || 0) + (e.spd || 0); var fast = (e.spe || 0) >= 200; }
   else { a = st.atk; sp = st.spa; bulk = (st.hp + st.def + st.spd) / 2; var fast = st.spe >= 100; }
   const phys = a >= sp, off = Math.max(a, sp);
-  const offStrong = e && Object.keys(e).length ? off >= 200 : off >= 100;
-  const bulkStrong = e && Object.keys(e).length ? bulk >= 200 : bulk >= 150;
+  const offStrong = ev ? off >= 200 : off >= 100;
+  const bulkStrong = ev ? bulk >= 200 : bulk >= 150;
   if (offStrong && fast) return phys ? 'Atacante físico veloz: bate forte e antes do adversário.' : 'Atacante especial veloz: dispara golpes especiais antes do adversário.';
   if (offStrong && bulkStrong) return phys ? 'Atacante físico resistente: aguenta bem e ainda bate forte.' : 'Atacante especial resistente: aguenta bem e ainda bate forte.';
   if (offStrong) return phys ? 'Atacante físico: seus golpes de contato causam muito dano.' : 'Atacante especial: seus golpes à distância causam muito dano.';
@@ -164,7 +170,7 @@ function autoSummary(s) {
   return `<p>${esc(role(s, x))}</p><p>Golpes mais comuns: ${x.moves.map(m => gms('moves', m)).join(', ')}.</p>`;
 }
 function setCard(s, x) {
-  return `<div class="sp"><b>${esc(x.name)}</b> <span class="mut">· formato ${fmtLabel(x.fmt)}${x.form ? ' · ' + esc(x.form) : ''}</span>
+  return `<div class="sp"><b>${esc(x.name)}</b> <span class="mut">· formato ${fmtLabel(x.fmt)}${x.form ? ' · ' + formLabel(x.form) : ''}</span>
     <p style="margin:6px 0">${esc(role(s, x))}</p>
     <div class="kv"><b>${T('Golpes', TIPS.moves)}</b><span>${x.moves.map(m => gms('moves', m)).join('<br>')}</span>
     <b>${T('Item', TIPS.item)}</b><span>${x.item ? gms('items', x.item) : '—'}</span>
