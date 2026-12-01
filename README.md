@@ -22,6 +22,7 @@ Site estático, em português, para jogadores (inclusive quem nunca jogou Minecr
 - **Melhores por tipo:** ranking com explicação simples do que o número significa e se o Pokémon aparece na natureza.
 - **Guia do iniciante:** atributos, tipos, IVs, EVs, natureza, habilidades, itens, golpes, raridade.
 - **Tutorial** na primeira visita (botão "Ver tutorial" para rever).
+- **Páginas com endereço próprio:** cada tela tem seu link (`#/pokemon/garchomp`, `#/bioma?b=…`, `#/ranking`, `#/guia`), então o botão voltar do navegador ou do mouse funciona, a rolagem volta de onde você estava, os filtros ficam na URL (dá para compartilhar o link) e a ficha tem migalhas, anterior/próximo e "vistos recentemente".
 - **Montagens do Smogon** (golpes, item, natureza, EVs) traduzidas, e dicas escritas à mão para ~150 Pokémon relevantes (`site/guides.js`).
 
 ## Usar o site
