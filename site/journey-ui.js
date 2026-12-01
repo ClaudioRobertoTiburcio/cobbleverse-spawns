@@ -69,12 +69,12 @@
     const mv = id => (J.moves && J.moves[id]) || pretty(id);
     return `<div class="jteam">${s.team.map(p => {
       const sp = S[p.species];
-      return `<div class="jmon" ${sp ? `data-go="poke" data-id="${esc(p.species)}"` : ''}>
+      return `${sp ? `<a class="jlink" href="${H('poke', p.species)}">` : ''}<div class="jmon">
         ${sp ? img(sp) : ''}<div><b>${esc(sp ? sp.name : pretty(p.species))}</b> <span class="mut">nv ${esc(p.level)}</span>
         <div>${sp ? sp.types.map(tchip).join('') : ''}</div>
         <div class="jmoves">${(p.moves || []).map(m => `<span class="chip">${esc(mv(m))}</span>`).join('')}</div>
         ${p.item ? `<div class="mut jsmall">Item: ${item('cobblemon:' + p.item)}</div>` : ''}
-        ${p.ability ? `<div class="mut jsmall">Habilidade: ${esc((J.abilities && J.abilities[p.ability]) || pretty(p.ability))}</div>` : ''}</div></div>`;
+        ${p.ability ? `<div class="mut jsmall">Habilidade: ${esc((J.abilities && J.abilities[p.ability]) || pretty(p.ability))}</div>` : ''}</div></div>${sp ? '</a>' : ''}`;
     }).join('')}</div>`;
   }
 
@@ -153,4 +153,6 @@
     const rs = document.getElementById('jreset');
     if (rs) rs.onclick = () => { if (confirm('Limpar o progresso de ' + r.name + '?')) { Object.keys(prog).filter(k => k.startsWith(r.id + ':')).forEach(k => delete prog[k]); save(prog); window.vJourney(); } };
   };
+  // app.js roda a rota antes deste arquivo carregar: se a página abriu direto em #/jornada, desenha agora
+  if (state.view === 'journey') route();
 })();

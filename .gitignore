@@ -4,3 +4,5 @@ site/data.json
 relevant.json
 dump_rel.py
 site/icons/
+dump_sets.py
+tools/.cache/

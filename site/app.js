@@ -194,9 +194,16 @@ const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[\[(.+?)
 const reviewedPlan = (id, x) => (PL[id] || {})[`${x.fmt}:${x.name}`] || (PL[id] || {})[x.name];
 function planBlock(s, x) {
   const r = reviewedPlan(s.id, x);
-  if (r) return `<div class="plan rev"><h4>🗺️ Como seria a luta ${T('<span class="badge ok">✍️ revisado à mão</span>', 'Plano escrito e revisado à mão para esta montagem.')}</h4>
-    ${r.posicao ? `<p>${md(r.posicao)}</p>` : ''}<ol>${(r.passos || []).map(l => `<li>${md(l)}</li>`).join('')}</ol>
-    ${r.cuidado ? `<div class="tip">⚠️ ${md(r.cuidado)}</div>` : ''}</div>`;
+  if (r) {
+    const slug = String(x.form || s.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const url = `https://www.smogon.com/dex/sv/pokemon/${slug}/${encodeURIComponent(x.fmt)}/`;
+    const au = (r.autores || []).join(', ');
+    return `<div class="plan rev"><h4>🗺️ Como seria a luta ${T('<span class="badge ok">📚 resumo do Smogon</span>', 'Resumo em português da análise escrita por jogadores no Smogon. Não é a tradução completa: o texto original está no link ao final.')}</h4>
+    ${(r.resumo || r.posicao) ? `<p>${md(r.resumo || r.posicao)}</p>` : ''}<ol>${(r.passos || []).map(l => `<li>${md(l)}</li>`).join('')}</ol>
+    ${r.parceiros ? `<p>👥 <b>Bons parceiros de time:</b> ${md(r.parceiros)}</p>` : ''}
+    ${r.cuidado ? `<div class="tip">⚠️ ${md(r.cuidado)}</div>` : ''}
+    <p class="src">📚 Resumo em português${au ? ` da análise de <b>${esc(au)}</b>` : ''} no Smogon. <a href="${esc(url)}" target="_blank" rel="noopener">Ler a análise original (em inglês) ↗</a></p></div>`;
+  }
   return `<div class="plan"><h4>🗺️ Como seria a luta ${T('<span class="badge">🤖 automático</span>', 'Resumo gerado automaticamente a partir dos golpes. Ainda não foi revisado à mão: pode ser genérico e ter erros.')}</h4>
     <ol>${plan(s, x).map(l => `<li>${l}</li>`).join('')}</ol></div>`;
 }
@@ -205,48 +212,91 @@ function planBlock(s, x) {
 const F = {q: '', t: '', r: '', lim: 120};
 const B = {sel: '', pos: ''};
 const R = {m: 'bst', fin: true, leg: true, top: 10};
-const state = {view: 'poke', detail: null, from: 'poke'};
-function go(view, id) {
-  if (id) state.from = state.view === 'poke' && state.detail ? state.from : state.view;
-  state.view = view; state.detail = id || null;
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
-  render(); scrollTo({top: 0});
+const state = {view: 'poke', detail: null};
+
+// ---------- rotas (cada tela tem um endereço; o botão voltar do navegador/mouse funciona) ----------
+//   #/pokemon            lista (filtros na URL: ?q=char&t=fire&r=rare)
+//   #/pokemon/garchomp   ficha
+//   #/bioma?b=...        quem aparece em um bioma
+//   #/ranking            melhores por tipo
+//   #/guia               guia do iniciante
+const ROUTES = {poke: 'pokemon', biome: 'bioma', rank: 'ranking', journey: 'jornada', guide: 'guia'};
+const VIEWS = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
+const TITLES = {poke: 'Pokémon', biome: 'Por bioma', rank: 'Melhores por tipo', journey: 'Jornada', guide: 'Guia do iniciante'};
+const H = (view, id, q) => '#/' + ROUTES[view] + (id ? '/' + encodeURIComponent(id) : '') + (q && String(q) ? '?' + q : '');
+history.scrollRestoration = 'manual';
+const scrollMap = {};   // posição de rolagem de cada endereço, para o voltar cair onde você estava
+
+function go(view, id, opt = {}) {   // navega por código (o tutorial usa replace para não encher o histórico)
+  const h = H(view, id);
+  if (location.hash === h) route();
+  else if (opt.replace) { history.replaceState(null, '', h); route(); }
+  else location.hash = h;
 }
+function setQuery(obj) {   // atualiza os filtros na URL sem criar uma entrada nova no histórico
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(obj)) if (v !== '' && v != null && v !== false) q.set(k, v);
+  history.replaceState(null, '', H(state.view, state.detail, q.toString()));
+}
+function route() {
+  const [path, qs] = location.hash.replace(/^#\/?/, '').split('?');
+  const parts = path.split('/').filter(Boolean).map(decodeURIComponent), q = new URLSearchParams(qs || '');
+  state.view = VIEWS[parts[0]] || 'poke';
+  state.detail = state.view === 'poke' && parts[1] && S[parts[1]] ? parts[1] : null;
+  if (state.view === 'poke' && !state.detail) { F.q = q.get('q') || ''; F.t = q.get('t') || ''; F.r = q.get('r') || ''; F.lim = +q.get('n') || 120; }
+  if (state.view === 'biome') { B.sel = q.get('b') || ''; B.pos = q.get('p') || ''; }
+  if (state.view === 'rank') { R.m = METRIC[q.get('m')] ? q.get('m') : 'bst'; R.fin = q.get('f') !== '0'; R.leg = q.get('l') !== '0'; R.top = [5, 10, 20].includes(+q.get('n')) ? +q.get('n') : 10; }
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === state.view));
+  document.title = (state.detail ? S[state.detail].name : TITLES[state.view]) + ' · Cobbleverse – Guia de Spawns';
+  render();
+  scrollTo(0, scrollMap[location.hash] || 0);
+}
+// ao clicar num link interno: guarda onde você estava; o destino começa do topo
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-go]');
-  if (t) { e.preventDefault(); go(t.dataset.go, t.dataset.id); }
-});
-document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+  const a = e.target.closest && e.target.closest('a[href^="#/"]'); if (!a) return;
+  scrollMap[location.hash] = scrollY; delete scrollMap[a.getAttribute('href')];
+}, true);
+addEventListener('hashchange', route);
+
+// "vistos recentemente" (fica no navegador, em localStorage)
+const recent = () => { try { return JSON.parse(localStorage.getItem('recent') || '[]').filter(id => S[id]); } catch { return []; } };
+const pushRecent = id => { try { localStorage.setItem('recent', JSON.stringify([id, ...recent().filter(x => x !== id)].slice(0, 14))); } catch {} };
+const recentBar = cur => { const r = recent().filter(id => id !== cur).slice(0, 10); return r.length ? `<div class="recent"><span class="mut">🕘 Vistos recentemente:</span> ${r.map(id => `<a class="rchip" href="${H('poke', id)}">${img(S[id])}${esc(S[id].name)}</a>`).join('')}</div>` : ''; };
 
 // ---------- telas ----------
 function vDetail(id) {
   const s = S[id], sps = byPoke[id] || [], mx = 160;
   const pre = preOf(s), evoTo = list.filter(x => preOf(x) === id);
   const w = whereTo(s), hand = G[id];
-  app.innerHTML = `<span class="back" data-go="${state.from || 'poke'}">← voltar</span>
+  pushRecent(id);
+  const idx = list.findIndex(x => x.id === id), prev = list[idx - 1], next = list[idx + 1];
+  app.innerHTML = `<div class="crumbs"><a href="${H('poke')}">Pokémon</a> <span class="mut">›</span> <b>${esc(s.name)}</b>
+    <span class="spacer"></span>${prev ? `<a class="pn" href="${H('poke', prev.id)}">← #${prev.dex} ${esc(prev.name)}</a>` : ''}${next ? `<a class="pn" href="${H('poke', next.id)}">#${next.dex} ${esc(next.name)} →</a>` : ''}</div>
   <div class="panel detail" style="border-top:3px solid ${COL[s.types[0]]||'#555'}"><div class="pic">${img(s)}</div><div>
     <h2>#${s.dex} ${esc(s.name)}</h2>${s.types.map(tchip).join('')}
     <p class="mut" style="margin:8px 0">Habilidades: ${s.abilities.map(a => { const k = a.replace('h:', ''); return T(esc((N.game.abilityIds || {})[k] || k), (N.game.abilityDescIds || {})[k]) + (a.startsWith('h:') ? T(' (oculta)', 'Habilidade oculta: mais rara de encontrar. Só alguns Pokémon nascem com ela.') : ''); }).join(', ') || '—'}</p>
     ${Object.entries(s.stats).map(([k, v]) => `<div class="stat"><span>${T(STN[k], STIP[k])}</span><b>${v}</b><span class="tr"><i style="width:${Math.min(100, v / mx * 100)}%"></i></span></div>`).join('')}
     <div class="mut" style="margin-top:6px">${T('Total', TIPS.total)}: <b style="color:var(--tx)">${s.bst}</b> · ${s.evolves ? 'ainda evolui' : 'forma final'}</div>
-    ${Object.keys(s.ev || {}).length ? `<div class="mut">Ao derrotar na natureza dá EVs: <b style="color:var(--tx)">${esc(evTxt(s.ev))}</b> (<a href="#" data-go="guide">o que é isso?</a>)</div>` : ''}
-    <div style="margin-top:8px">${pre && S[pre] ? `Evolui de <a href="#" data-go="poke" data-id="${esc(pre)}">${esc(S[pre].name)}</a>. ` : ''}${evoTo.length ? 'Evolui para ' + evoTo.map(x => `<a href="#" data-go="poke" data-id="${esc(x.id)}">${esc(x.name)}</a>`).join(', ') + '.' : ''}</div>
+    ${Object.keys(s.ev || {}).length ? `<div class="mut">Ao derrotar na natureza dá EVs: <b style="color:var(--tx)">${esc(evTxt(s.ev))}</b> (<a href="${H('guide')}">o que é isso?</a>)</div>` : ''}
+    <div style="margin-top:8px">${pre && S[pre] ? `Evolui de <a href="${H('poke', pre)}">${esc(S[pre].name)}</a>. ` : ''}${evoTo.length ? 'Evolui para ' + evoTo.map(x => `<a href="${H('poke', x.id)}">${esc(x.name)}</a>`).join(', ') + '.' : ''}</div>
   </div></div>
   <div class="panel"><h3>💡 Como jogar com ele</h3>
-    ${hand ? `<p>${esc(hand)}</p><div class="tip">Resumo escrito à mão para iniciantes. Termos como EVs e natureza estão explicados no <a href="#" data-go="guide">Guia do iniciante</a>.</div>` : autoSummary(s)}
+    ${hand ? `<p>${esc(hand)}</p><div class="tip">Resumo escrito à mão para iniciantes. Termos como EVs e natureza estão explicados no <a href="${H('guide')}">Guia do iniciante</a>.</div>` : autoSummary(s)}
   </div>
   ${SETS[id] ? `<div class="panel"><h3>⚔️ Montagens usadas por jogadores competitivos</h3>
     <div class="note">Vêm do <b>Smogon</b>, o maior site de batalhas competitivas. São sugestões de como jogadores experientes costumam montar este Pokémon. Você não precisa seguir à risca, mas ajuda a ter uma ideia de bons golpes, item e atributos para investir.</div>
     <div class="sets">${SETS[id].map(x => setCard(s, x)).join('')}</div></div>` : ''}
   <div class="panel"><h3>📍 Onde achar (${sps.length} regra${sps.length === 1 ? '' : 's'} de spawn)</h3>
     <p class="mut">${esc(w.txt)}</p>
-    ${sps.length ? sps.map(spawnCard).join('') : '<p class="mut">Sem spawn natural neste modpack. Pode vir de evolução, raid, estrutura especial ou outro meio.</p>'}</div>`;
+    ${sps.length ? sps.map(spawnCard).join('') : '<p class="mut">Sem spawn natural neste modpack. Pode vir de evolução, raid, estrutura especial ou outro meio.</p>'}</div>
+  ${recentBar(id)}`;
 }
 
 function vPoke() {
   if (state.detail) return vDetail(state.detail);
   app.innerHTML = `<h2>Pokémon do modpack</h2>
     <p class="lead">Procure um Pokémon, filtre por tipo ou raridade e clique para ver stats, onde achar e como jogar.</p>
+    ${recentBar()}
     <div class="bar" id="fbar"><input type="search" id="q" placeholder="🔎 Buscar por nome ou número…" value="${esc(F.q)}">
     <select id="ft"><option value="">Todos os tipos</option>${TYPES.map(t => `<option value="${t}"${F.t === t ? ' selected' : ''}>${esc(tPt(t))}</option>`).join('')}</select>
     <select id="fr"><option value="">Qualquer raridade</option><option value="spawn"${F.r === 'spawn' ? ' selected' : ''}>Só os que spawnam</option>${BUCKETS.map(b => `<option value="${b}"${F.r === b ? ' selected' : ''}>${BN[b]}</option>`).join('')}</select>
@@ -257,13 +307,14 @@ function vPoke() {
     const r = list.filter(s => (!t || s.name.toLowerCase().includes(t) || String(s.dex) === t) && (!F.t || s.types.includes(F.t)) &&
       (!F.r || (F.r === 'spawn' ? (byPoke[s.id] || []).length : (byPoke[s.id] || []).some(x => x.bucket === F.r))));
     $('#cnt').textContent = r.length + ' resultados';
-    $('#g').innerHTML = r.slice(0, F.lim).map(s => { const rb = rarest(s.id); return `<div class="poke" style="--tc:${COL[s.types[0]]||'#555'}" data-go="poke" data-id="${esc(s.id)}">${rb ? `<span class="dot" style="background:${BCOL[rb]}" title="${BN[rb]}"></span>` : ''}${img(s)}<div class="n">${esc(s.name)}</div><div class="d">#${s.dex}</div>${s.types.map(tchip).join('')}</div>`; }).join('');
+    $('#g').innerHTML = r.slice(0, F.lim).map(s => { const rb = rarest(s.id); return `<a class="poke" style="--tc:${COL[s.types[0]]||'#555'}" href="${H('poke', s.id)}">${rb ? `<span class="dot" style="background:${BCOL[rb]}" title="${BN[rb]}"></span>` : ''}${img(s)}<div class="n">${esc(s.name)}</div><div class="d">#${s.dex}</div>${s.types.map(tchip).join('')}</a>`; }).join('');
     $('#more').style.display = r.length > F.lim ? '' : 'none';
   };
-  $('#q').oninput = e => { F.q = e.target.value; F.lim = 120; draw(); };
-  $('#ft').oninput = e => { F.t = e.target.value; F.lim = 120; draw(); };
-  $('#fr').oninput = e => { F.r = e.target.value; F.lim = 120; draw(); };
-  $('#more').onclick = () => { F.lim += 240; draw(); };
+  const sync = () => setQuery({q: F.q.trim(), t: F.t, r: F.r, n: F.lim > 120 ? F.lim : ''});
+  $('#q').oninput = e => { F.q = e.target.value; F.lim = 120; sync(); draw(); };
+  $('#ft').oninput = e => { F.t = e.target.value; F.lim = 120; sync(); draw(); };
+  $('#fr').oninput = e => { F.r = e.target.value; F.lim = 120; sync(); draw(); };
+  $('#more').onclick = () => { F.lim += 240; sync(); draw(); };
   draw();
 }
 
@@ -293,11 +344,12 @@ function vBiome() {
     $('#out').innerHTML = BUCKETS.slice().reverse().map(b => {
       const g = [...new Set(m.filter(s => s.bucket === b).map(s => s.pokemon))].filter(id => S[id]).sort((x, y) => S[x].dex - S[y].dex);
       if (!g.length) return '';
-      return `<h3><span class="b ${b}">${BN[b]}</span> <span class="mut">${BDESC[b]} · ${g.length}</span></h3><div class="grid">${g.map(id => { const s = S[id]; return `<div class="poke" style="--tc:${COL[s.types[0]]||'#555'}" data-go="poke" data-id="${esc(id)}">${img(s)}<div class="n">${esc(s.name)}</div>${s.types.map(tchip).join('')}</div>`; }).join('')}</div>`;
+      return `<h3><span class="b ${b}">${BN[b]}</span> <span class="mut">${BDESC[b]} · ${g.length}</span></h3><div class="grid">${g.map(id => { const s = S[id]; return `<a class="poke" style="--tc:${COL[s.types[0]]||'#555'}" href="${H('poke', id)}">${img(s)}<div class="n">${esc(s.name)}</div>${s.types.map(tchip).join('')}</a>`; }).join('')}</div>`;
     }).join('') || '<p class="mut">Nenhum Pokémon encontrado com esses filtros.</p>';
   };
-  $('#bs').oninput = e => { B.sel = e.target.value; draw(); };
-  $('#bp').oninput = e => { B.pos = e.target.value; draw(); };
+  const sync = () => setQuery({b: B.sel, p: B.pos});
+  $('#bs').oninput = e => { B.sel = e.target.value; sync(); draw(); };
+  $('#bp').oninput = e => { B.pos = e.target.value; sync(); draw(); };
   draw();
 }
 
@@ -317,13 +369,14 @@ function vRank() {
     $('#out').innerHTML = TYPES.map(t => {
       const r = list.filter(s => s.types.includes(t) && (!R.fin || !s.evolves) && (!R.leg || !s.labels.some(l => /legendary|mythical|paradox|ultra_beast/.test(l))))
         .sort((a, b) => val(b) - val(a) || a.dex - b.dex).slice(0, R.top);
-      return `<div class="panel" style="--tc:${COL[t]}"><h3>${tchip(t)}</h3>${r.map((s, i) => { const w = whereTo(s); return `<div class="row" data-go="poke" data-id="${esc(s.id)}"><span class="mut">${i + 1}</span>${img(s)}<div><b>${esc(s.name)}</b><div class="w">${w.ok ? '✅' : '⚠️'} ${esc(w.txt)}</div><div class="meter"><i style="width:${Math.min(100, val(s) / max * 100)}%"></i></div></div><div class="v">${val(s)}<small>${R.m === 'bst' ? 'total' : esc(STN[R.m])}</small></div></div>`; }).join('') || '<span class="mut">Nenhum com esses filtros</span>'}</div>`;
+      return `<div class="panel" style="--tc:${COL[t]}"><h3>${tchip(t)}</h3>${r.map((s, i) => { const w = whereTo(s); return `<a class="row" href="${H('poke', s.id)}"><span class="mut">${i + 1}</span>${img(s)}<div><b>${esc(s.name)}</b><div class="w">${w.ok ? '✅' : '⚠️'} ${esc(w.txt)}</div><div class="meter"><i style="width:${Math.min(100, val(s) / max * 100)}%"></i></div></div><div class="v">${val(s)}<small>${R.m === 'bst' ? 'total' : esc(STN[R.m])}</small></div></a>`; }).join('') || '<span class="mut">Nenhum com esses filtros</span>'}</div>`;
     }).join('');
   };
-  $('#rm').oninput = e => { R.m = e.target.value; draw(); };
-  $('#rf').oninput = e => { R.fin = e.target.checked; draw(); };
-  $('#rl').oninput = e => { R.leg = e.target.checked; draw(); };
-  $('#rt').oninput = e => { R.top = +e.target.value; draw(); };
+  const sync = () => setQuery({m: R.m !== 'bst' ? R.m : '', f: R.fin ? '' : '0', l: R.leg ? '' : '0', n: R.top !== 10 ? R.top : ''});
+  $('#rm').oninput = e => { R.m = e.target.value; sync(); draw(); };
+  $('#rf').oninput = e => { R.fin = e.target.checked; sync(); draw(); };
+  $('#rl').oninput = e => { R.leg = e.target.checked; sync(); draw(); };
+  $('#rt').oninput = e => { R.top = +e.target.value; sync(); draw(); };
   draw();
 }
 
@@ -397,9 +450,9 @@ let ti = 0;
 function tour(i) {
   document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
   document.body.classList.toggle('touring', i < STEPS.length);
-  if (i >= STEPS.length) { $('#tour').classList.remove('on'); localStorage.setItem('tourDone', '1'); go('poke'); return; }
+  if (i >= STEPS.length) { $('#tour').classList.remove('on'); localStorage.setItem('tourDone', '1'); go('poke', null, {replace: true}); return; }
   ti = i; const s = STEPS[i];
-  go(s.v);
+  go(s.v, null, {replace: true});   // replace: o tutorial não enche o histórico do navegador
   $('#tour').classList.add('on');
   if (s.hl) { const el = $(s.hl); if (el) { el.classList.add('hl'); el.scrollIntoView({block: 'center'}); } }
   $('#tcard').innerHTML = `<h4>${s.t}</h4><div>${s.x}</div><div class="btns"><span class="dots">${i + 1} / ${STEPS.length}</span>
@@ -419,5 +472,5 @@ const fitTip = e => {
 document.addEventListener('mouseover', fitTip);
 document.addEventListener('focusin', fitTip);
 
-render();
+route();
 if (!localStorage.getItem('tourDone')) setTimeout(() => tour(0), 400);
