@@ -282,7 +282,7 @@ function vDetail(id) {
     ${Object.entries(s.stats).map(([k, v]) => `<div class="stat"><span>${T(STN[k], STIP[k])}</span><b>${v}</b><span class="tr"><i style="width:${Math.min(100, v / mx * 100)}%"></i></span></div>`).join('')}
     <div class="mut" style="margin-top:6px">${T('Total', TIPS.total)}: <b style="color:var(--tx)">${s.bst}</b> · ${s.evolves ? 'ainda evolui' : 'forma final'}</div>
     ${Object.keys(s.ev || {}).length ? `<div class="mut">Ao derrotar na natureza dá EVs: <b style="color:var(--tx)">${esc(evTxt(s.ev))}</b> (<a href="${H('guide')}">o que é isso?</a>)</div>` : ''}
-    <div style="margin-top:8px">${pre && S[pre] ? `Evolui de <a href="${H('poke', pre)}">${esc(S[pre].name)}</a>. ` : ''}${evoTo.length ? 'Evolui para ' + evoTo.map(x => `<a href="${H('poke', x.id)}">${esc(x.name)}</a>`).join(', ') + '.' : ''}</div>
+    ${evoHtml(s, pre)}
   </div></div>
   <div class="panel"><h3>💡 Como jogar com ele</h3>
     ${hand ? `<p>${esc(hand)}</p><div class="tip">Resumo escrito à mão para iniciantes. Termos como EVs e natureza estão explicados no <a href="${H('guide')}">Guia do iniciante</a>.</div>` : autoSummary(s)}
@@ -290,10 +290,65 @@ function vDetail(id) {
   ${SETS[id] ? `<div class="panel"><h3>⚔️ Montagens usadas por jogadores competitivos</h3>
     <div class="note">Vêm do <b>Smogon</b>, o maior site de batalhas competitivas. São sugestões de como jogadores experientes costumam montar este Pokémon. Você não precisa seguir à risca, mas ajuda a ter uma ideia de bons golpes, item e atributos para investir.</div>
     <div class="sets">${SETS[id].map(x => setCard(s, x)).join('')}</div></div>` : ''}
+  <div class="panel"><h3>📜 Golpes que aprende</h3><div id="learnbox"><p class="mut">Carregando os golpes…</p></div></div>
   <div class="panel"><h3>📍 Onde achar (${sps.length} regra${sps.length === 1 ? '' : 's'} de spawn)</h3>
     <p class="mut">${esc(w.txt)}</p>
     ${sps.length ? sps.map(spawnCard).join('') : '<p class="mut">Sem spawn natural neste modpack. Pode vir de evolução, raid, estrutura especial ou outro meio.</p>'}</div>
   ${recentBar(id)}`;
+  loadLearn(id);
+}
+
+// ---------- evolução: de quem vem e para quem vai, com o "como" (lido dos arquivos do Cobblemon) ----------
+function evoHtml(s, pre) {
+  const from = pre && S[pre] ? S[pre] : list.find(x => (x.evo || []).some(e => e.to === s.id));
+  let fromLine = '';
+  if (from) {
+    const es = (from.evo || []).filter(e => e.to === s.id), e = es.find(x => !x.form) || es[0];
+    fromLine = `<div>⬅️ Vem de <a href="${H('poke', from.id)}">${esc(from.name)}</a>${e ? `: <span class="mut">${esc(e.how)}</span>` : ''}</div>`;
+  }
+  const toLines = (s.evo || []).filter(e => S[e.to]).map(e => `<div>➡️ Evolui para <a href="${H('poke', e.to)}">${esc(S[e.to].name)}</a>${e.form ? ` <small class="mut">(forma ${esc(e.form)})</small>` : ''}: ${esc(e.how)}</div>`).join('');
+  return fromLine || toLines ? `<div class="evo"><b>🧬 Evolução</b>${fromLine}${toLines}</div>` : '';
+}
+
+// ---------- golpes que aprende (site/learnsets.js, carregado só quando uma ficha abre) ----------
+let learnLoading = null;
+function ensureLearn() {
+  if (window.LEARN) return Promise.resolve();
+  if (!learnLoading) learnLoading = new Promise((ok, fail) => {
+    const sc = document.createElement('script'); sc.src = 'learnsets.js';
+    sc.onload = ok; sc.onerror = () => { learnLoading = null; fail(); };
+    document.head.appendChild(sc);
+  });
+  return learnLoading;
+}
+const LTABS = [['l', 'Por nível'], ['t', 'TM'], ['e', 'Ovo'], ['u', 'Tutor'], ['o', 'Outros']];
+const LTIP = {l: 'Aprende sozinho ao chegar no nível indicado.', t: 'Aprende usando um TM (disco de golpe).', e: 'Golpe herdado ao nascer de um ovo (breeding).',
+  u: 'Aprende com um tutor de golpes.', o: 'Golpes de gerações antigas (legacy) ou especiais, que dependem de eventos ou formas.'};
+const CATN = {F: ['Físico', 'Usa o Ataque do Pokémon e a Defesa do alvo.'], E: ['Especial', 'Usa o Ataque Especial do Pokémon e a Defesa Especial do alvo.'], S: ['Status', 'Não causa dano: muda atributos, causa sono, cura etc.']};
+function learnHtml(id, tab) {
+  const L = window.LEARN, e = (L.sp || {})[id];
+  if (!e) return '<p class="mut">Não há lista de golpes para este Pokémon.</p>';
+  const tabs = LTABS.filter(([k]) => e[k] && e[k].length);
+  if (!tabs.some(([k]) => k === tab)) tab = tabs[0][0];
+  const row = (i, lv) => {
+    const m = L.moves[i], c = CATN[m[4]] || ['—', ''];
+    return `<tr>${tab === 'l' ? `<td><b>${lv || '—'}</b></td>` : ''}<td>${both(m[1], m[2])}</td><td>${m[3] ? tchip(m[3]) : ''}</td>
+      <td>${T(esc(c[0]), c[1])}</td><td>${m[5] || '—'}</td><td>${m[6] ? m[6] + '%' : '—'}</td></tr>`;
+  };
+  const rows = tab === 'l' ? e.l.map(([lv, i]) => row(i, lv)) : e[tab].map(i => row(i));
+  return `<div class="ltabs">${tabs.map(([k, n]) => `<button class="ltab${k === tab ? ' on' : ''}" data-lt="${k}" title="${esc(LTIP[k])}">${n} <small>${e[k].length}</small></button>`).join('')}</div>
+    <p class="mut jsmall">${esc(LTIP[tab])}${tab === 'l' ? ' Nível 1 = já sabe ao nascer ou ao evoluir.' : ''}</p>
+    <div class="ltwrap"><table class="ltable"><tr>${tab === 'l' ? '<th>Nv</th>' : ''}<th>Golpe</th><th>Tipo</th><th>${T('Categoria', 'Físico usa Ataque; Especial usa Ataque Especial; Status não causa dano.')}</th><th>Poder</th><th>Precisão</th></tr>${rows.join('')}</table></div>
+    <p class="mut jsmall">Lista de golpes do Cobblemon. Tipo, categoria, poder e precisão vêm do Pokémon Showdown, o motor de batalha que o Cobblemon usa.</p>`;
+}
+function loadLearn(id) {
+  const box = () => document.getElementById('learnbox');
+  ensureLearn().then(() => {
+    if (state.detail !== id || !box()) return;
+    let tab = 'l';
+    const draw = () => { box().innerHTML = learnHtml(id, tab); box().querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { tab = b.dataset.lt; draw(); }); };
+    draw();
+  }).catch(() => { if (box()) box().innerHTML = '<p class="mut">Não consegui carregar a lista de golpes. Recarregue a página.</p>'; });
 }
 
 function vPoke() {

@@ -191,7 +191,7 @@ def _loot_entries(o):
 def build(inst, item_ids, spawnable=(), max_depth=2):
     """Devolve {item_id: {craft, usedIn, drops, chests, shop}} para item_ids e para os ingredientes (até max_depth)."""
     inst = Path(inst)
-    recipes, loot, species = {}, {}, {}
+    recipes, loot, species, additions = {}, {}, {}, []
     for lay in _layers(inst):
         try:
             z = zipfile.ZipFile(lay)
@@ -200,7 +200,13 @@ def build(inst, item_ids, spawnable=(), max_depth=2):
         for n in z.namelist():
             if not n.endswith(".json") or not n.startswith("data/"):
                 continue
-            m = re.match(r"data/([^/]+)/(recipes?|loot_tables?|species)/(.+)\.json$", n)
+            m = re.match(r"data/([^/]+)/(recipes?|loot_tables?|species|species_additions)/(.+)\.json$", n)
+            if m and m[2] == "species_additions":
+                try:
+                    additions.append(json.loads(z.read(n)))
+                except Exception:
+                    pass
+                continue
             if not m:
                 continue
             try:
@@ -217,6 +223,11 @@ def build(inst, item_ids, spawnable=(), max_depth=2):
                     species[m[3].split("/")[-1]] = d["drops"]
                 else:
                     species.pop(m[3].split("/")[-1], None) if "drops" in d else None
+
+    # species_additions (Cobbleverse e mods) substituem os drops de algumas espécies
+    for a in additions:
+        if "drops" in a and a.get("target"):
+            species[str(a["target"]).split(":")[-1]] = a["drops"]
 
     # ---- receitas ----
     by_result, used_in = defaultdict(list), defaultdict(set)

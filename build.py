@@ -13,6 +13,7 @@ out.parent.mkdir(exist_ok=True)
 SPECIES = re.compile(r"^data/([^/]+)/species/(.+)\.json$")
 SPAWN = re.compile(r"^data/([^/]+)/spawn_pool_world/(.+)\.json$")
 TAG = re.compile(r"^data/([^/]+)/tags/worldgen/biome/(.+)\.json$")
+ADD = re.compile(r"^data/([^/]+)/species_additions/(.+)\.json$")   # alterações de espécie feitas por mods/datapacks
 
 
 def layers():
@@ -23,7 +24,7 @@ def layers():
     return cob + rest + dps
 
 
-species, spawns, tags = {}, {}, {}
+species, spawns, tags, additions = {}, {}, {}, []
 for lay in layers():
     try:
         z = zipfile.ZipFile(lay)
@@ -31,6 +32,13 @@ for lay in layers():
         continue
     for name in z.namelist():
         if not name.endswith(".json"):
+            continue
+        m = ADD.match(name)
+        if m:
+            try:
+                additions.append(json.loads(z.read(name)))
+            except Exception:
+                pass
             continue
         m = SPECIES.match(name)
         if m:
@@ -63,6 +71,31 @@ for lay in layers():
             else:
                 tags.setdefault(key, [])
                 tags[key] += [v for v in vals if v not in tags[key]]
+
+
+def apply_additions(species, additions):
+    """species_additions: o Cobbleverse e mods alteram espécies sem reescrever o arquivo todo.
+    'drops' e 'implemented' substituem; 'evolutions' são juntadas pelo id (mesmo id substitui, id novo acrescenta)."""
+    n = 0
+    for a in additions:
+        key = str(a.get("target", ""))
+        key = key if ":" in key else "cobblemon:" + key
+        d = species.get(key)
+        if not d:
+            continue
+        if "drops" in a:
+            d["drops"] = a["drops"]; n += 1
+        if "implemented" in a:
+            d["implemented"] = a["implemented"]
+        if a.get("evolutions"):
+            ev = {e.get("id"): e for e in d.get("evolutions") or []}
+            for e in a["evolutions"]:
+                ev[e.get("id")] = e
+            d["evolutions"] = list(ev.values())
+    return n
+
+
+print("species_additions aplicadas:", len(additions), "| drops alterados:", apply_additions(species, additions))
 
 
 def resolve(tag, seen=None):
@@ -156,6 +189,8 @@ names["game"]["abilityIds"] = {a.replace("h:", ""): lang["cobblemon.ability." + 
 names["game"]["abilityDescIds"] = {a.replace("h:", ""): lang["cobblemon.ability." + a.replace("h:", "") + ".desc"]
                                     for s in sp_out.values() for a in s["abilities"]
                                     if "cobblemon.ability." + a.replace("h:", "") + ".desc" in lang}
+import learn
+learn.evolutions(species, sp_out, lang, mc)   # sp_out[id]['evo']: para quem evolui e como
 print("pt_br Minecraft:", len(mc), "| Cobblemon:", len(lang), "| Smogon:", len(sets), "espécies")
 payload = json.dumps({"meta": meta, "species": sp_out, "spawns": sw_out, "tags": tag_out,
                       "names": names, "sets": sets},
@@ -164,6 +199,10 @@ out.write_text(payload, encoding="utf-8")
 # data.js permite abrir index.html direto do disco (file://), sem servidor
 (out.parent / "data.js").write_text("window.DATA=" + payload + ";", encoding="utf-8")
 print(meta, "tags:", len(tag_out), "->", out, f"{out.stat().st_size/1024:.0f} KB")
+# golpes aprendidos: arquivo separado, carregado só quando a ficha de um Pokémon é aberta
+L = learn.learnsets(species, sp_out, lang)
+(out.parent / "learnsets.js").write_text("window.LEARN=" + json.dumps(L, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
+print("Golpes:", len(L["moves"]), "| espécies com golpes:", len(L["sp"]), f"| {(out.parent / 'learnsets.js').stat().st_size / 1024:.0f} KB")
 # Jornada (ginásios, Elite 4 e campeão das regiões)
 import journey
 move_pt = {k.split(".")[-1]: v for k, v in lang.items() if k.startswith("cobblemon.move.") and k.count(".") == 2}

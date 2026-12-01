@@ -20,7 +20,7 @@ Feito para o COBBLEVERSE 1.8.1 (Cobblemon 1.8.4, Minecraft 1.21.1). Os dados sã
 ## O que tem
 
 **Pokémon**
-- **🔎 Pokémon:** busca, filtro por tipo e raridade e ficha de cada um, com stats, habilidades, evoluções, EVs que dá ao ser derrotado e **onde achar** (biomas, horário, clima, estruturas…).
+- **🔎 Pokémon:** busca, filtro por tipo e raridade e ficha de cada um, com stats, habilidades, EVs que dá ao ser derrotado, **como evolui** (nível, pedra, troca, amizade, horário…), **golpes que aprende** (por nível, TM, ovo, tutor) e **onde achar** (biomas, horário, clima, estruturas…).
 - **🌲 Por bioma:** escolha um bioma e veja quem aparece ali, por raridade. Nomes em português com o inglês ao lado.
 - **🏆 Melhores por tipo:** ranking com explicação simples do que o número significa e se o Pokémon aparece na natureza.
 - **⚔️ Montagens competitivas:** sets do Smogon (golpes, item, natureza, EVs) traduzidos, com **"Como seria a luta"** e dicas escritas para ~150 Pokémon relevantes.
@@ -39,7 +39,9 @@ Feito para o COBBLEVERSE 1.8.1 (Cobblemon 1.8.4, Minecraft 1.21.1). Os dados sã
 
 | No site | Fonte | Lido por |
 |---|---|---|
-| Espécies, stats, tipos, habilidades, evoluções, EVs | arquivos de espécie do Cobblemon e do datapack do COBBLEVERSE | `build.py` |
+| Espécies, stats, tipos, habilidades, EVs | arquivos de espécie do Cobblemon e do datapack do COBBLEVERSE, com as `species_additions` (alterações que o Cobbleverse e os mods fazem, como drops) | `build.py` |
+| Como cada Pokémon evolui | `evolutions` dos arquivos de espécie, descritas em português | `learn.py` |
+| Golpes que aprende | lista `moves` dos arquivos de espécie; tipo, categoria, poder e precisão do [Pokémon Showdown](https://play.pokemonshowdown.com/data/moves.json) (motor de batalha do Cobblemon) | `learn.py` → `site/learnsets.js` |
 | Onde cada Pokémon aparece | `spawn_pool_world` do Cobblemon e do datapack do COBBLEVERSE, grupos de bioma (tags) | `build.py` |
 | Nomes em português (golpes, itens, habilidades, naturezas, biomas) | arquivos de idioma `pt_br` do Cobblemon e do Minecraft; grupos de bioma traduzidos à mão | `build.py`, `extras.py` |
 | Montagens competitivas | Smogon, via [pkmn/smogon](https://github.com/pkmn/smogon) | `extras.py` |
@@ -90,6 +92,7 @@ python tools/plans_todo.py --check                 # confere o plans.js
 |---|---|
 | `build.py` | lê a instância do modpack e gera `site/data.js` e `site/journey.js` |
 | `extras.py` | traduções, nomes de biomas e estruturas, sets do Smogon |
+| `learn.py` | golpes aprendidos (`site/learnsets.js`, carregado só ao abrir uma ficha) e texto das evoluções |
 | `journey.py` | jornada (ginásios, times, mapas, level cap) |
 | `item_sources.py` | como conseguir cada item (receitas, drops, loot, loja) |
 | `tools/` | acompanhamento dos resumos do Smogon |
@@ -106,6 +109,7 @@ python tools/plans_todo.py --check                 # confere o plans.js
   - LumyMon: itens-chave dos ginásios e cartógrafos;
   - CobbleDollars: loja e banco;
   - Cobblemon Additions, Cobblemon Raid Dens, Legendary Monuments e Repurposed Structures: baús, estruturas e recompensas onde os itens aparecem.
+- **Dados dos golpes** (tipo, categoria, poder, precisão): [Pokémon Showdown](https://pokemonshowdown.com), o motor de batalha usado pelo Cobblemon.
 - **Montagens e análises competitivas:** [Smogon](https://www.smogon.com/dex/), via [pkmn/smogon](https://github.com/pkmn/smogon). Os autores de cada análise são creditados no próprio resumo, com link para o original.
 - **Traduções:** arquivos de idioma pt-BR do Cobblemon e do Minecraft; grupos de bioma e locais especiais traduzidos à mão.
 
