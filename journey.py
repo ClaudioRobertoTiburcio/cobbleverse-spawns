@@ -182,8 +182,27 @@ def item_id(held):
     return held if ":" in held else "cobblemon:" + held
 
 
+def rct_levelcap(inst):
+    """Regra do level cap do RCT mod, lida de config/rctmod-server.toml (seção [Players]).
+    cap = nível do Pokémon mais forte do PRÓXIMO treinador obrigatório da série + relativeLevelCap;
+    initialLevelCap é o piso do primeiro treinador. Devolve None se o arquivo não existir."""
+    try:
+        t = (Path(inst) / "config" / "rctmod-server.toml").read_text(encoding="utf-8")
+    except Exception:
+        return None
+    t = "\n".join(l for l in t.splitlines() if not l.strip().startswith("#"))
+
+    def num(key, default):
+        m = re.search(rf"^\s*{key}\s*=\s*(-?\d+)", t, re.M)
+        return int(m[1]) if m else default
+    over = re.search(r"^\s*allowOverLeveling\s*=\s*(true|false)", t, re.M)
+    return {"initial": num("initialLevelCap", 15), "relative": num("relativeLevelCap", 0),
+            "allowOverLeveling": bool(over and over[1] == "true")}
+
+
 def build(inst, mc_pt, cob_pt, species_ids, move_pt, ability_pt, item_pt_for_team, icons_dir=None, spawnable=()):
     inst = Path(inst)
+    lc = rct_levelcap(inst)
     rct_path = _find(inst, ["COBBLEVERSE-RCT-DP-*.zip"])
     rct = zipfile.ZipFile(rct_path) if rct_path else None
     rp_en = {}
@@ -297,6 +316,14 @@ def build(inst, mc_pt, cob_pt, species_ids, move_pt, ability_pt, item_pt_for_tea
             if icon: used_items.add(icon)
         if table: used_items.update(i["id"].lstrip("#") for i in table["ing"])
         if table_id: used_items.add(table_id)
+        # level cap enquanto este treinador é o PRÓXIMO da série: nível do Pokémon mais forte dele + relativeLevelCap.
+        # O primeiro treinador nunca fica abaixo de initialLevelCap. A trilha paralela não entra na conta.
+        if lc:
+            for k, s in enumerate([s for s in steps if s["track"] == "main"]):
+                cap = s["maxLevel"] + lc["relative"]
+                if k == 0:
+                    cap = max(cap, lc["initial"])
+                s["cap"] = min(100, cap)
         regions.append({"id": rid, "name": rname, "optional": optional, "table": ({"id": table_id, "recipe": table} if table else None),
                         "firstMap": first, "steps": steps})
     # ---- como conseguir cada item (receita, drops, baús, loja), lido dos arquivos do modpack ----
@@ -310,6 +337,7 @@ def build(inst, mc_pt, cob_pt, species_ids, move_pt, ability_pt, item_pt_for_tea
     tr_en = {k: v for k, v in names.en.items() if k.startswith("advancements.cobbleverse.")}
     return {
         "regions": regions,
+        "levelCap": lc,
         "text": tr_en,
         "items": {i: names.item(i) for i in sorted(used_items)},
         "itemSrc": src, "tagNames": item_sources.TAGS_PT, "recipeNames": item_sources.RECIPE_PT,

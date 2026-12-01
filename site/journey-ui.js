@@ -28,8 +28,16 @@
   const TAGN = {'minecraft:planks': 'Tábuas (qualquer)', '#minecraft:planks': 'Tábuas (qualquer)'};
 
   const pretty = s => String(s).replace(/^[^:]+:/, '').replace(/[_/]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-  // ícone do item (textura lida do modpack no build); se faltar, só aparece o texto
-  const ico = (id, cls) => { const u = (J.icons || {})[id] || (J.icons || {})[id.replace(/^#/, '')]; return u ? `<img class="ico ${cls || ''}" src="${esc(u)}" alt="" onerror="this.remove()">` : ''; };
+  // ícone do item: 1) textura lida do modpack no build (só existe na sua máquina; as texturas não vão para o GitHub);
+  // 2) imagem do item na PokéAPI (mesma fonte dos sprites de Pokémon), usada no site publicado; 3) só o texto.
+  const POKEAPI_ITEMS = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/';
+  const API_ALIAS = {charcoal_stick: 'charcoal'};   // nomes diferentes entre o Cobblemon e a PokéAPI
+  const apiIcon = id => { id = id.replace(/^#/, ''); if (id.startsWith('minecraft:')) return null; const p = id.split(':')[1]; return POKEAPI_ITEMS + (API_ALIAS[p] || p).replace(/_/g, '-') + '.png'; };
+  const ico = (id, cls) => {
+    const local = (J.icons || {})[id] || (J.icons || {})[id.replace(/^#/, '')], api = apiIcon(id), src = local || api;
+    if (!src) return '';
+    return `<img class="ico ${cls || ''}" src="${esc(src)}" alt=""${local && api ? ` data-fb="${esc(api)}"` : ''} onerror="if(this.dataset.fb){this.src=this.dataset.fb;delete this.dataset.fb}else this.remove()">`;
+  };
   const item = id => { const n = J.items[id.replace(/^#/, '')]; return ico(id) + (TAGN[id] || (n ? both(n.pt, n.en) : esc(pretty(id)))); };
   const cell = c => `<div class="rc">${c ? ico(c, 'big') + '<span>' + esc(itemTxt(c)) + '</span>' : ''}</div>`;
   const itemTxt = id => (TAGN[id] || ((J.items[id.replace(/^#/, '')] || {}).pt) || pretty(id));
@@ -67,13 +75,16 @@
   const openItem = el => { scrollMap[location.hash] = scrollY; delete scrollMap[itemHref(el.dataset.item)]; location.hash = itemHref(el.dataset.item); };
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-item]'); if (t) { e.preventDefault(); e.stopPropagation(); openItem(t); } }, true);
   document.addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('[data-item]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openItem(t); } });
+  // item como link de verdade (fora do cartão do time, onde já existe um link para o Pokémon)
+  const itemLink = id => hasSrc(id.replace(/^#/, '')) && !id.startsWith('#') ? `<a class="ilinkp" href="${itemHref(id)}">${item(id)}</a>` : item(id);
+  const capTip = s => `Level cap: enquanto este for o seu próximo desafio, seus Pokémon não ganham XP acima do nível ${s.cap}. É o nível do Pokémon mais forte dele (${s.maxLevel}) + ${(J.levelCap || {}).relative}.`;
   window.itemTitle = sid => { const id = itemFromUrl(sid); return (J.items[id] || {}).pt || pretty(id); };
 
   function recipeGrid(rec) {
-    if (!rec || !rec.grid) return `<ul class="jlist">${(rec ? rec.ing : []).map(i => `<li>${i.n}× ${item(i.id)}</li>`).join('')}</ul>`;
+    if (!rec || !rec.grid) return `<ul class="jlist">${(rec ? rec.ing : []).map(i => `<li>${i.n}× ${itemLink(i.id)}</li>`).join('')}</ul>`;
     const cells = rec.grid.flat();
     return `<div class="rgrid">${cells.map(cell).join('')}</div>
-      <div class="mut jsmall">${rec.ing.map(i => `${i.n}× ${item(i.id)}`).join(' · ')}</div>`;
+      <div class="mut jsmall">${rec.ing.map(i => `${i.n}× ${itemLink(i.id)}`).join(' · ')}</div>`;
   }
   const blankMap = () => `<div class="rgrid">${['minecraft:paper', 'minecraft:paper', 'minecraft:paper', 'minecraft:paper', 'minecraft:compass', 'minecraft:paper', 'minecraft:paper', 'minecraft:paper', 'minecraft:paper'].map(cell).join('')}</div>`;
 
@@ -108,9 +119,9 @@
     const first = s.firstMap ? `<div class="note">🗺️ Este é o <b>primeiro ginásio</b> da região. Existe um mapa dele pronto (“${esc((r.firstMap || {}).name || '')}”). <span class="mut">Confirme no jogo se ele já vem no seu kit inicial.</span></div>` : '';
     return `<div class="jhow"><h4>📍 Como achar</h4>${first}
       <ol class="jsteps">
-        <li><b>Faça o item-chave:</b> ${item(m.cost)}${m.recipe ? recipeGrid(m.recipe) : ''}</li>
+        <li><b>Faça o item-chave:</b> ${itemLink(m.cost)}${m.recipe ? recipeGrid(m.recipe) : ''}</li>
         <li><b>Faça um ${item('minecraft:map')}</b> (mapa vazio). Receita padrão do Minecraft:${blankMap()}</li>
-        <li><b>Troque com o cartógrafo${r.table ? ' (perto da ' + item(r.table.id) + ')' : ''}:</b> 1 ${item(m.cost)} + 1 ${item('minecraft:map')} = mapa “${esc(m.name || 'do ginásio')}”.</li>
+        <li><b>Troque com o cartógrafo${r.table ? ' (perto da ' + item(r.table.id) + ')' : ''}:</b> 1 ${itemLink(m.cost)} + 1 ${item('minecraft:map')} = mapa “${esc(m.name || 'do ginásio')}”.</li>
         <li>Abra o mapa e siga a marca até o ginásio.</li>
       </ol><div class="mut jsmall">${rad}</div></div>`;
   }
@@ -123,7 +134,7 @@
       <label class="jchk"><input type="checkbox" data-jk="${esc(key(r, s))}"${done ? ' checked' : ''}><span class="jbox">${done ? '✓' : ''}</span></label>
       <div class="jbody">
         <div class="jhead"><span class="jnum">${s.order}</span>${ico(s.badge, 'big')}<div><b class="jtitle">${esc(leader(s))}</b> ${t ? tchip(t) : ''}
-          <div class="mut jsmall">${esc(KIND[s.kind] || '')}${bn ? ' · ' + esc(bn) : ''} · time até nível ${esc(s.maxLevel)}${next ? ' · <b class="jnextb">PRÓXIMO PASSO</b>' : ''}</div></div></div>
+          <div class="mut jsmall">${esc(KIND[s.kind] || '')}${bn ? ' · ' + esc(bn) : ''} · time até nível ${esc(s.maxLevel)}${s.cap ? ` · ${T(`🔒 level cap <b>${esc(s.cap)}</b>`, capTip(s))}` : ''}${next ? ' · <b class="jnextb">PRÓXIMO PASSO</b>' : ''}</div></div></div>
         <details data-jo="${esc(key(r, s))}"${next || opened.has(key(r, s)) ? ' open' : ''}><summary>Ver detalhes</summary>
           ${howToFind(r, s)}
           ${reveal[key(r, s)]
@@ -151,6 +162,8 @@
         <p class="mut">Receita da mesa que usa o cartógrafo da região (onde você troca os itens-chave por mapas). <span class="mut">Confirme no jogo como o villager aparece.</span></p>${recipeGrid(r.table.recipe)}</div>` : '';
     app.innerHTML = `<h2>🗺️ Jornada: ginásios, Elite 4 e campeão</h2>
       <p class="lead">Marque o que você já derrotou e veja o <b>próximo passo</b>: onde achar o ginásio, o que fazer para conseguir o mapa e o que esperar da luta. Seu progresso fica salvo neste navegador.</p>
+      ${J.levelCap ? `<div class="note">🔒 <b>Level cap:</b> é o nível máximo que seus Pokémon alcançam ganhando XP. Enquanto um treinador for o seu próximo desafio, o seu cap é o <b>nível do Pokémon mais forte dele + ${esc(J.levelCap.relative)}</b>. Ao vencer, o cap sobe para o do próximo. Por exemplo, Brock tem time até o nível 20, então o cap começa em 25; Misty vai até 25, então o cap sobe para 30. Valores lidos da configuração do modpack (<code>rctmod-server.toml</code>); o seu servidor pode ter outros.</div>` : ''}
+      <p class="mut jsmall">🎒 Clique em qualquer item para ver como conseguir (fazer, cai de Pokémon, baús, loja), ou veja a aba <a href="${H('items')}">Itens</a>.</p>
       ${r.optional ? `<div class="note">ℹ️ ${esc(r.name)} vem de um pacote <b>opcional</b> do COBBLEVERSE. Se o seu servidor não usa essa região, ignore esta aba.</div>` : ''}
       <div class="jtabs">${tabs}</div>
       <div class="jprog"><div class="jbar"><i style="width:${pct}%"></i></div><span>${doneN} de ${main.length} concluídos${nextStep ? '' : ' 🏆'}</span>
@@ -196,14 +209,14 @@
     const id = itemFromUrl(state.detail);
     const n = J.items[id], s = SRC[id];
     if (!n && !s) {
-      app.innerHTML = `<div class="crumbs"><a href="${H('journey')}">Jornada</a> <span class="mut">›</span> <b>Item não encontrado</b></div>
+      app.innerHTML = `<div class="crumbs"><a href="${H('items')}">Itens</a> <span class="mut">›</span> <b>Item não encontrado</b></div>
         <div class="note">Não encontrei esse item. Volte para a <a href="${H('journey')}">Jornada</a> e clique em um item de outro Pokémon.</div>`;
       return;
     }
     const nn = n || {pt: pretty(id), en: pretty(id)};
     const flags = srcFlags(id);
     const sec = (title, body) => `<div class="panel"><h3>${title}</h3>${body}</div>`;
-    let html = `<div class="crumbs"><a href="${H('journey')}">Jornada</a> <span class="mut">›</span> <b>${esc(nn.pt)}</b></div>
+    let html = `<div class="crumbs"><a href="${H('items')}">Itens</a> <span class="mut">›</span> <b>${esc(nn.pt)}</b></div>
       <div class="panel idetail"><div class="ipic">${ico(id, 'xl')}</div><div>
         <h2>${both(nn.pt, nn.en)}</h2>
         ${nn.desc ? `<p>${esc(nn.desc)}</p>` : ''}
@@ -241,6 +254,41 @@
     html += `<p class="mut jsmall">Levantado dos arquivos do COBBLEVERSE ${esc(D.meta.version)}: receitas, tabelas de loot, drops dos Pokémon e a configuração do CobbleDollars.</p>`;
     app.innerHTML = html;
   };
-  // app.js roda a rota antes deste arquivo carregar: se a página abriu direto em #/jornada ou #/item, desenha agora
-  if (state.view === 'journey' || state.view === 'item') route();
+  // ---------- aba Itens: todos os itens da jornada e como conseguir cada um ----------
+  window.vItems = function () {
+    const app = document.getElementById('app');
+    const q0 = new URLSearchParams(location.hash.split('?')[1] || '');
+    const st = {q: q0.get('q') || '', how: q0.get('c') || ''};
+    const uniq = a => [...new Set(a.filter(Boolean))];
+    const held = uniq(J.regions.flatMap(r => r.steps.flatMap(s => s.team.map(p => p.itemId))));
+    const keys = uniq(J.regions.flatMap(r => r.steps.map(s => s.map && s.map.cost)));
+    const HOW = {craft: ['🔨 Dá para fazer', s => s.craft.length], drop: ['🎁 Cai de Pokémon', s => s.drops.length],
+                 chest: ['📦 Baús e estruturas', s => s.chests.length], shop: ['🛒 À venda na loja', s => s.shop.some(x => x.kind === 'shop')]};
+    const card = id => { const n = J.items[id] || {pt: pretty(id), en: pretty(id)}; const f = srcFlags(id);
+      return `<a class="icard" href="${itemHref(id)}">${ico(id, 'big')}<span><b>${esc(n.pt)}</b>${n.en && n.en !== n.pt ? `<br><small class="mut">${esc(n.en)}</small>` : ''}
+        <br><span class="srcb">${f.map(([e, t]) => `<span title="${esc(t)}">${e}</span>`).join('') || '<span class="mut jsmall">sem fonte nos arquivos</span>'}</span></span></a>`; };
+    app.innerHTML = `<h2>🎒 Itens da jornada</h2>
+      <p class="lead">Itens que os líderes seguram e itens-chave dos ginásios. Clique em um para ver <b>como conseguir</b>: receita, Pokémon que soltam, baús e estruturas, e se vende na loja. Os selos: 🔨 dá para fazer · 🎁 cai de Pokémon · 📦 baús e estruturas · 🛒 loja.</p>
+      <div class="bar"><input type="search" id="iq" placeholder="🔎 Buscar item…" value="${esc(st.q)}">
+        <select id="ic"><option value="">Qualquer forma de conseguir</option>${Object.entries(HOW).map(([k, v]) => `<option value="${k}"${st.how === k ? ' selected' : ''}>${v[0]}</option>`).join('')}</select>
+        <span class="mut" id="icnt"></span></div><div id="iout"></div>`;
+    const draw = () => {
+      const t = st.q.trim().toLowerCase(), h = HOW[st.how];
+      const ok = id => { const n = J.items[id] || {pt: '', en: ''}, s = SRC[id];
+        return (!t || (n.pt + ' ' + n.en + ' ' + id).toLowerCase().includes(t)) && (!h || (s && h[1](s))); };
+      const byName = (a, b) => ((J.items[a] || {}).pt || a).localeCompare((J.items[b] || {}).pt || b, 'pt');
+      const H1 = held.filter(ok).sort(byName), K1 = keys.filter(ok).sort(byName);
+      document.getElementById('icnt').textContent = (H1.length + K1.length) + ' itens';
+      document.getElementById('iout').innerHTML =
+        (H1.length ? `<h3>Itens que os Pokémon dos líderes seguram (${H1.length})</h3><div class="icards">${H1.map(card).join('')}</div>` : '') +
+        (K1.length ? `<h3>Itens-chave dos ginásios (${K1.length})</h3><p class="mut jsmall">Cada ginásio pede um item-chave que você troca com o cartógrafo por um mapa.</p><div class="icards">${K1.map(card).join('')}</div>` : '') ||
+        '<p class="mut">Nenhum item com esses filtros.</p>';
+    };
+    const sync = () => setQuery({q: st.q.trim(), c: st.how});
+    document.getElementById('iq').oninput = e => { st.q = e.target.value; sync(); draw(); };
+    document.getElementById('ic').oninput = e => { st.how = e.target.value; sync(); draw(); };
+    draw();
+  };
+  // app.js roda a rota antes deste arquivo carregar: se a página abriu direto em #/jornada, #/itens ou #/item, desenha agora
+  if (['journey', 'item', 'items'].includes(state.view)) route();
 })();
