@@ -31,12 +31,24 @@
   // ícone do item: 1) textura lida do modpack no build (só existe na sua máquina; as texturas não vão para o GitHub);
   // 2) imagem do item na PokéAPI (mesma fonte dos sprites de Pokémon), usada no site publicado; 3) só o texto.
   const POKEAPI_ITEMS = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/';
+  // itens do Minecraft: texturas do repositório público PrismarineJS/minecraft-assets (versão 1.21.1), também só por link
+  const MC_ASSETS = 'https://raw.githubusercontent.com/PrismarineJS/minecraft-assets/master/data/1.21.1/';
   const API_ALIAS = {charcoal_stick: 'charcoal'};   // nomes diferentes entre o Cobblemon e a PokéAPI
-  const apiIcon = id => { id = id.replace(/^#/, ''); if (id.startsWith('minecraft:')) return null; const p = id.split(':')[1]; return POKEAPI_ITEMS + (API_ALIAS[p] || p).replace(/_/g, '-') + '.png'; };
+  const MC_ALIAS = {compass: 'items/compass_16', recovery_compass: 'items/recovery_compass_16', planks: 'blocks/oak_planks',
+    black_carpet: 'blocks/black_wool', jukebox: 'blocks/jukebox_top', piston: 'blocks/piston_top', quartz_slab: 'blocks/quartz_block_side',
+    stone_slab: 'blocks/stone', rose_bush: 'blocks/rose_bush_top', small_dripleaf: 'blocks/small_dripleaf_top',
+    stripped_spruce_wood: 'blocks/stripped_spruce_log'};   // itens cujo nome não é o da textura (carpete usa a lã, laje usa o bloco…)
+  const apiIcons = id => {   // endereços alternativos, na ordem em que serão tentados
+    const [ns, p] = id.replace(/^#/, '').split(':');
+    if (ns === 'minecraft') return MC_ALIAS[p] ? [MC_ASSETS + MC_ALIAS[p] + '.png'] : [MC_ASSETS + 'items/' + p + '.png', MC_ASSETS + 'blocks/' + p + '.png'];
+    if (ns === 'cobblemon' || ns === 'mega_showdown') return [POKEAPI_ITEMS + (API_ALIAS[p] || p).replace(/_/g, '-') + '.png'];
+    return [];   // itens exclusivos do modpack (lumymon etc.) não têm imagem pública
+  };
   const ico = (id, cls) => {
-    const local = (J.icons || {})[id] || (J.icons || {})[id.replace(/^#/, '')], api = apiIcon(id), src = local || api;
-    if (!src) return '';
-    return `<img class="ico ${cls || ''}" src="${esc(src)}" alt=""${local && api ? ` data-fb="${esc(api)}"` : ''} onerror="if(this.dataset.fb){this.src=this.dataset.fb;delete this.dataset.fb}else this.remove()">`;
+    const local = (J.icons || {})[id] || (J.icons || {})[id.replace(/^#/, '')], srcs = [local, ...apiIcons(id)].filter(Boolean);
+    if (!srcs.length) return '';
+    const first = srcs.shift();
+    return `<img class="ico ${cls || ''}" src="${esc(first)}" alt=""${srcs.length ? ` data-fb="${esc(srcs.join('|'))}"` : ''} onerror="var n=(this.dataset.fb||'').split('|').filter(Boolean);if(n.length){this.src=n.shift();this.dataset.fb=n.join('|')}else this.remove()">`;
   };
   const item = id => { const n = J.items[id.replace(/^#/, '')]; return ico(id) + (TAGN[id] || (n ? both(n.pt, n.en) : esc(pretty(id)))); };
   const cell = c => `<div class="rc">${c ? ico(c, 'big') + '<span>' + esc(itemTxt(c)) + '</span>' : ''}</div>`;
