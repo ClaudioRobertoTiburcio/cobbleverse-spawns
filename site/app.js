@@ -477,4 +477,7 @@ document.addEventListener('mouseover', fitTip);
 document.addEventListener('focusin', fitTip);
 
 route();
-if (!localStorage.getItem('tourDone')) setTimeout(() => tour(0), 400);
+// o tutorial só abre sozinho na página inicial: quem chega por um link direto (ex.: um item compartilhado) vê a página pedida
+// (o tutorial troca o endereço enquanto roda). O botão "Ver tutorial" continua disponível.
+const onHome = !location.hash || /^#\/?(pokemon)?\/?$/.test(location.hash.split('?')[0]);
+if (!localStorage.getItem('tourDone') && onHome) setTimeout(() => tour(0), 400);
