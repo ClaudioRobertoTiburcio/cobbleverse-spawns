@@ -1,8 +1,10 @@
 # Cobbleverse – Guia de Spawns e Rankings
 
-Site estático, em português, para jogadores (inclusive quem nunca jogou Minecraft nem Pokémon) consultarem **onde cada Pokémon aparece**, **quais são os melhores de cada tipo** e **como jogar com eles** num modpack de Cobblemon. Testado com COBBLEVERSE 1.8.1 (Cobblemon 1.8.4, Minecraft 1.21.1).
+Site em português para quem joga **COBBLEVERSE** (modpack de Cobblemon), inclusive quem nunca jogou Minecraft nem Pokémon: **onde cada Pokémon aparece**, **quais são os melhores de cada tipo**, **como jogar com eles**, a **jornada de ginásios** com o level cap e **como conseguir cada item**.
 
-**Site online:** https://claudiorobertotiburcio.github.io/cobbleverse-spawns/
+Feito para o COBBLEVERSE 1.8.1 (Cobblemon 1.8.4, Minecraft 1.21.1). Os dados são lidos dos próprios arquivos do modpack.
+
+**🌐 Site:** https://claudiorobertotiburcio.github.io/cobbleverse-spawns/
 
 ## Como é
 
@@ -17,63 +19,94 @@ Site estático, em português, para jogadores (inclusive quem nunca jogou Minecr
 
 ## O que tem
 
-- **Pokémon:** busca, filtro por tipo e raridade, stats, onde achar (biomas, horário, clima…) e como jogar.
-- **Por bioma:** escolha um bioma e veja quem aparece, por raridade. Nomes em português com o inglês ao lado.
-- **Melhores por tipo:** ranking com explicação simples do que o número significa e se o Pokémon aparece na natureza.
-- **Guia do iniciante:** atributos, tipos, IVs, EVs, natureza, habilidades, itens, golpes, raridade.
-- **Jornada:** linha do tempo de ginásios, Elite 4 e campeão de Kanto, Johto, Hoenn e Sinnoh, com checklist salvo no navegador. Para cada ginásio mostra o item-chave e o mapa do cartógrafo (com a receita), a mesa de cartografia da região, o time do líder (lido dos arquivos do RCT mod) e os tipos que mais ajudam. Gerada pelo `journey.py` a partir da instância do modpack; Johto, Hoenn e Sinnoh vêm dos pacotes opcionais em `datapacks/extra`.
-- **Como conseguir cada item:** o item que o Pokémon do líder segura (Hard Stone, Miracle Seed, Leftovers…) é clicável e abre uma página (`#/item/…`) com a **receita** (se dá para fazer), os **Pokémon que o soltam** e com que chance, os **baús e estruturas** onde aparece, a **recompensa de treinadores** e se está à **venda na loja** do CobbleDollars. Tudo é lido dos arquivos do modpack pelo `item_sources.py` (receitas, loot tables, drops das espécies e `config/cobbledollars`). Lojas ou eventos personalizados do servidor não aparecem.
-- **Aba Itens (`#/itens`):** lista todos os itens da jornada (os que os líderes seguram e os itens-chave dos ginásios), com busca e filtro por forma de conseguir (🔨 fazer, 🎁 cai de Pokémon, 📦 baús, 🛒 loja). Não depende de abrir o time do líder (que é spoiler).
-- **Level cap:** cada ginásio mostra o level cap que você terá enquanto ele for o seu próximo desafio. A regra vem do RCT mod (`config/rctmod-server.toml`, seção `[Players]`): **nível do Pokémon mais forte do próximo treinador + `relativeLevelCap` (5)**; o primeiro treinador nunca fica abaixo de `initialLevelCap` (20). Em Kanto: Brock 25, Misty 30, Surge 40… O valor é lido do arquivo; o servidor pode ter outro.
-- **Imagens dos itens:** no site publicado vêm de links públicos, sem copiar arquivos para este repositório: itens do Cobblemon da [PokéAPI](https://github.com/PokeAPI/sprites) e itens do Minecraft do [PrismarineJS/minecraft-assets](https://github.com/PrismarineJS/minecraft-assets) (texturas © Mojang). Na sua máquina, `build.py` também extrai as texturas do modpack para `site/icons/` (não versionadas) e elas têm prioridade. Itens exclusivos do modpack (como os itens-chave dos ginásios) ficam sem imagem no site publicado.
-- **Tutorial** na primeira visita (botão "Ver tutorial" para rever).
-- **Páginas com endereço próprio:** cada tela tem seu link (`#/pokemon/garchomp`, `#/bioma?b=…`, `#/ranking`, `#/guia`), então o botão voltar do navegador ou do mouse funciona, a rolagem volta de onde você estava, os filtros ficam na URL (dá para compartilhar o link) e a ficha tem migalhas, anterior/próximo e "vistos recentemente".
-- **Montagens do Smogon** (golpes, item, natureza, EVs) traduzidas, e dicas escritas à mão para ~150 Pokémon relevantes (`site/guides.js`).
+**Pokémon**
+- **🔎 Pokémon:** busca, filtro por tipo e raridade e ficha de cada um, com stats, habilidades, evoluções, EVs que dá ao ser derrotado e **onde achar** (biomas, horário, clima, estruturas…).
+- **🌲 Por bioma:** escolha um bioma e veja quem aparece ali, por raridade. Nomes em português com o inglês ao lado.
+- **🏆 Melhores por tipo:** ranking com explicação simples do que o número significa e se o Pokémon aparece na natureza.
+- **⚔️ Montagens competitivas:** sets do Smogon (golpes, item, natureza, EVs) traduzidos, com **"Como seria a luta"** e dicas escritas para ~150 Pokémon relevantes.
 
-## Usar o site
+**Jornada e itens**
+- **🗺️ Jornada:** ginásios, Elite 4 e campeão de Kanto, Johto, Hoenn e Sinnoh, com checklist salvo no navegador, como achar cada ginásio (item-chave, mapa do cartógrafo e receitas), o time do líder (escondido como spoiler) e os tipos que mais ajudam.
+- **🔒 Level cap** de cada ginásio: nível do Pokémon mais forte do seu próximo desafio + 5 (regra do RCT mod). Em Kanto: Brock 25, Misty 30, Surge 40…
+- **🎒 Itens:** todos os itens da jornada e uma página para cada um com **como conseguir**: receita, Pokémon que soltam (com a chance), baús e estruturas, recompensa de treinadores e se está à venda na loja do CobbleDollars.
 
-O `site/data.js` já vem gerado para o COBBLEVERSE 1.8.1. Basta servir a pasta `site/`:
+**Para iniciantes**
+- **📖 Guia do iniciante:** atributos, tipos, IVs, EVs, natureza, habilidades, itens, golpes e raridade, em linguagem simples.
+- **❓ Tutorial** na primeira visita e **tooltips** explicando termos como OU, EVs e Tera.
+- **Navegação por páginas:** cada tela tem seu endereço (dá para compartilhar o link), o botão voltar funciona e a ficha tem anterior/próximo e "vistos recentemente".
+
+## De onde vem cada informação
+
+| No site | Fonte | Lido por |
+|---|---|---|
+| Espécies, stats, tipos, habilidades, evoluções, EVs | arquivos de espécie do Cobblemon e do datapack do COBBLEVERSE | `build.py` |
+| Onde cada Pokémon aparece | `spawn_pool_world` do Cobblemon e do datapack do COBBLEVERSE, grupos de bioma (tags) | `build.py` |
+| Nomes em português (golpes, itens, habilidades, naturezas, biomas) | arquivos de idioma `pt_br` do Cobblemon e do Minecraft; grupos de bioma traduzidos à mão | `build.py`, `extras.py` |
+| Montagens competitivas | Smogon, via [pkmn/smogon](https://github.com/pkmn/smogon) | `extras.py` |
+| "Como seria a luta" (📚) | análises escritas no Smogon, resumidas em português com crédito aos autores | `site/plans.js`, `tools/` |
+| Ginásios, Elite 4, campeões e times | advancements do COBBLEVERSE e treinadores do RCT mod (pacote do COBBLEVERSE) | `journey.py` |
+| Level cap | `config/rctmod-server.toml` (`initialLevelCap`, `relativeLevelCap`) | `journey.py` |
+| Como conseguir itens | receitas, tabelas de loot, drops das espécies e `config/cobbledollars` | `item_sources.py` |
+
+O `build.py` empilha as camadas como o jogo faz: jar do Cobblemon, depois os outros mods e por fim os datapacks; a última camada vence.
+
+## Usar e atualizar
+
+O site já vem com os dados do COBBLEVERSE 1.8.1. Para ver na sua máquina, sirva a pasta `site/`:
 
 ```
 python -m http.server 8765 --directory site
 ```
 
-Abra http://localhost:8765. No GitHub, o workflow `.github/workflows/pages.yml` publica a pasta `site/` no GitHub Pages a cada push na `main`.
+e abra http://localhost:8765. No GitHub, o workflow `.github/workflows/pages.yml` publica a pasta `site/` no GitHub Pages a cada push na `main`.
 
-## Planos de luta: automáticos e resumos do Smogon
+Para gerar os dados de outra versão do modpack, instale-o pelo app do CurseForge e aponte para a pasta da instância:
+
+```
+python build.py "C:\caminho\para\Instances\<nome da instância>"
+```
+
+Precisa de internet (para os sets do Smogon). Deve funcionar com versões anteriores que tenham o mesmo formato de arquivos; foi testado na 1.7.31 e na 1.8.1.
+
+### Planos de luta: automáticos e resumos do Smogon
 
 Cada montagem tem uma seção **"Como seria a luta"** com um de dois selos:
 
 - **🤖 automático:** gerado por regras a partir dos golpes. É genérico e pode ter erros.
 - **📚 resumo do Smogon:** resumo em português da **análise escrita por jogadores competitivos no Smogon**, com crédito aos autores e link para o original. Fica em [`site/plans.js`](site/plans.js) e tem prioridade sobre o automático.
 
-O conteúdo desses resumos vem exclusivamente da análise do Smogon (via [pkmn/smogon](https://github.com/pkmn/smogon)), e não de conhecimento próprio. São resumos curtos e simplificados, **não traduções integrais**: o texto é de autoria dos jogadores do Smogon, então ele não é republicado por inteiro. Cerca de 65% das montagens têm análise escrita; as demais continuam no automático.
-
-Para ler os textos e continuar aos poucos:
+São resumos curtos, **não traduções integrais**: o texto é dos jogadores do Smogon e não é republicado por inteiro. Cerca de 65% das montagens têm análise escrita; as demais continuam no automático. Para continuar aos poucos:
 
 ```
-python tools/smogon_analyses.py --coverage         # quantas montagens têm análise escrita
 python tools/smogon_analyses.py --next 10          # próximas com análise e sem resumo
 python tools/smogon_analyses.py --species garchomp # texto das análises de um Pokémon, para resumir
 python tools/plans_todo.py --stats                 # cobertura dos resumos por formato
-python tools/plans_todo.py --check                 # confere o plans.js (autores, montagem existe, termos traduzidos)
+python tools/plans_todo.py --check                 # confere o plans.js
 ```
 
-O formato do `plans.js` está explicado no comentário no topo do arquivo.
+### Estrutura
 
-## Gerar dados para outra versão do modpack
+| Arquivo | O que faz |
+|---|---|
+| `build.py` | lê a instância do modpack e gera `site/data.js` e `site/journey.js` |
+| `extras.py` | traduções, nomes de biomas e estruturas, sets do Smogon |
+| `journey.py` | jornada (ginásios, times, mapas, level cap) |
+| `item_sources.py` | como conseguir cada item (receitas, drops, loot, loja) |
+| `tools/` | acompanhamento dos resumos do Smogon |
+| `site/` | o site (HTML, CSS e JS, sem dependências) |
 
-Instale o modpack pelo app do CurseForge e rode, apontando para a pasta da instância:
+## Créditos
 
-```
-python build.py "C:\caminho\para\Instances\<nome da instância>"
-```
+- **Pokémon:** © Nintendo / Creatures Inc. / GAME FREAK inc. Sprites carregados da [PokéAPI/sprites](https://github.com/PokeAPI/sprites).
+- **Imagens de itens:** itens do Cobblemon pela [PokéAPI/sprites](https://github.com/PokeAPI/sprites); itens do Minecraft pelo [PrismarineJS/minecraft-assets](https://github.com/PrismarineJS/minecraft-assets) (Minecraft © Mojang Studios / Microsoft). As imagens são carregadas por link e não ficam neste repositório; na sua máquina, o `build.py` usa as texturas do próprio modpack (Cobblemon © equipe do Cobblemon).
+- **Modpack:** [COBBLEVERSE](https://www.curseforge.com/minecraft/modpacks/cobbleverse-cobblemon), de LUMYVERSE. Espécies, spawns, ginásios, receitas e loot foram extraídos dos arquivos dele e destes mods:
+  - [Cobblemon](https://cobblemon.com) (código sob MPL-2.0): espécies, spawns, receitas, idioma pt-BR;
+  - Radical Cobblemon Trainers (RCT mod): treinadores, times dos líderes e regra do level cap;
+  - Mega Showdown: Mega Stones e suas receitas;
+  - LumyMon: itens-chave dos ginásios e cartógrafos;
+  - CobbleDollars: loja e banco;
+  - Cobblemon Additions, Cobblemon Raid Dens, Legendary Monuments e Repurposed Structures: baús, estruturas e recompensas onde os itens aparecem.
+- **Montagens e análises competitivas:** [Smogon](https://www.smogon.com/dex/), via [pkmn/smogon](https://github.com/pkmn/smogon). Os autores de cada análise são creditados no próprio resumo, com link para o original.
+- **Traduções:** arquivos de idioma pt-BR do Cobblemon e do Minecraft; grupos de bioma e locais especiais traduzidos à mão.
 
-O `build.py` empilha as camadas como o jogo faz (jar do Cobblemon, outros mods, datapacks em ordem alfabética; a última vence) e gera `site/data.js`. Também baixa os sets do Smogon (precisa de internet) e lê os idiomas pt-BR do Cobblemon e do Minecraft. Deve funcionar com versões anteriores desde que os arquivos tenham o mesmo formato (`data/*/species`, `data/*/spawn_pool_world`); só foi testado na 1.7.31 e na 1.8.1.
-
-## Fontes e licenças
-
-- Dados de espécies, spawns e traduções: lidos dos arquivos do Cobblemon (código sob MPL-2.0) e do datapack do COBBLEVERSE. Não são distribuídas texturas, modelos nem sons.
-- Sets competitivos: [Smogon](https://www.smogon.com/dex/) via [pkmn/smogon](https://github.com/pkmn/smogon).
-- Sprites: [PokéAPI/sprites](https://github.com/PokeAPI/sprites), carregados da internet na hora.
-- Projeto de fã, sem vínculo com Cobblemon, COBBLEVERSE, Smogon ou Nintendo. Respeite as licenças desses projetos.
+Projeto de fã, sem fins comerciais e sem vínculo com Nintendo, The Pokémon Company, Mojang, Microsoft, a equipe do Cobblemon, LUMYVERSE/COBBLEVERSE ou Smogon. Os direitos de cada conteúdo pertencem aos seus autores.
